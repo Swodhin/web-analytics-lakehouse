@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: >
+      Raw GA sessions in Apache Iceberg, registered in the Polaris catalog and
+      stored in MinIO. Written by ingestion/bronze.py; dbt only reads it.
+    database: bronze   # the Iceberg catalog attached in profiles.yml
+    schema: ga
+    tables:
+      - name: ga_sessions
+        description: >
+          One row per session per date, exactly as the source sent it (nested
+          hits and products kept), with `date` converted from text to DATE and
+          three lineage columns. Partitioned by month(date).
+        columns:
+          - name: date
+            data_tests: [not_null]
+          - name: _batch_id
+            data_tests: [not_null]

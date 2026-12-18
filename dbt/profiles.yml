@@ -1,0 +1,50 @@
+# Connection profile for dbt-duckdb. No secrets here: every password comes
+# from environment variables, which `make dbt-build` loads from .env.
+#
+# DuckDB is only the engine. It keeps nothing itself (":memory:"); it attaches
+#   bronze  the Iceberg catalog in Apache Polaris, read-only
+#   lake    the DuckLake whose catalog is in Postgres and whose files are in MinIO
+ga_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      extensions:
+        - httpfs
+        - iceberg
+        - ducklake
+        - postgres
+      secrets:
+        # MinIO, for both Iceberg data files and DuckLake data files.
+        - type: s3
+          name: minio
+          key_id: "{{ env_var('MINIO_ROOT_USER') }}"
+          secret: "{{ env_var('MINIO_ROOT_PASSWORD') }}"
+          region: us-east-1
+          endpoint: "localhost:{{ env_var('MINIO_API_PORT', '9000') }}"
+          url_style: path
+          use_ssl: "false"
+        # Polaris login (OAuth2 client credentials, the same root client as PyIceberg).
+        - type: iceberg
+          name: polaris
+          client_id: "{{ env_var('POLARIS_ROOT_CLIENT_ID') }}"
+          client_secret: "{{ env_var('POLARIS_ROOT_CLIENT_SECRET') }}"
+          oauth2_server_uri: "http://localhost:{{ env_var('POLARIS_PORT', '8181') }}/api/catalog/v1/oauth/tokens"
+          oauth2_scope: "PRINCIPAL_ROLE:ALL"
+      attach:
+        - path: "{{ env_var('ICEBERG_CATALOG_NAME', 'bronze') }}"
+          alias: bronze
+          type: iceberg
+          secret: polaris
+          read_only: true
+          options:
+            endpoint: "http://localhost:{{ env_var('POLARIS_PORT', '8181') }}/api/catalog"
+            # MinIO has no STS, so Polaris hands out no temporary keys;
+            # DuckDB reads the files with the "minio" secret above (ADR-002).
+            access_delegation_mode: none
+        - path: "ducklake:postgres:dbname=ducklake host=localhost port={{ env_var('POSTGRES_PORT', '5432') }} user={{ env_var('DUCKLAKE_DB_USER') }} password={{ env_var('DUCKLAKE_DB_PASSWORD') }}"
+          alias: lake
+          options:
+            data_path: "s3://{{ env_var('S3_BUCKET_DUCKLAKE', 'ducklake') }}/"
