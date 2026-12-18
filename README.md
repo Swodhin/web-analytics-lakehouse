@@ -3,8 +3,9 @@
 Google Analytics sessions for the Google Merchandise Store, from raw data to
 a governed lakehouse, a Power BI report and an AI analyst you can chat with.
 
-> Status: **week 1, setup.** The local stack, CI and a synthetic sample are in
-> place. BigQuery ingestion starts once GCP access is available.
+> Status: **week 1.** The local stack, CI and a synthetic sample are in place,
+> and the Iceberg -> DuckDB -> DuckLake path is proven with one day of data.
+> BigQuery ingestion starts once GCP access is available.
 
 ## Architecture
 
@@ -90,6 +91,33 @@ the modelling traps from guide section 5.6 on purpose. See
 .venv/bin/python -m ingestion.synthetic.generate_ga_sessions --start 2016-11-01 --end 2016-11-07
 ```
 
+## Bronze to silver (week-1 spike)
+
+```bash
+make sample              # synthetic daily files in data/synthetic/
+make bronze DATE=2016-11-01   # one day -> Iceberg table bronze.ga.ga_sessions
+make dbt-build           # bronze -> DuckLake table lake.silver.slv_sessions, plus tests
+make spike               # all of the above, with reruns, as CI runs it
+```
+
+What happens, step by step:
+
+1. **Bronze (Iceberg).** `ingestion/bronze.py` reads one day, turns the text
+   `date` into a real DATE, adds `_ingested_at`, `_source_table` and
+   `_batch_id`, and replaces that date in the table in one commit. The table
+   is partitioned by month. It then counts the rows, writes the counts to
+   `ga.load_audit` and fails if they differ from the source. Loading a day
+   twice leaves the same rows.
+2. **Silver (DuckLake).** dbt-duckdb attaches the Polaris catalog read-only
+   and the DuckLake (catalog in Postgres, files in MinIO). `slv_sessions`
+   flattens, types and cleans one row per session per date. It is incremental:
+   each run rebuilds only the dates that changed in bronze, so reruns are safe.
+3. **Tests.** Unique and not-null keys, accepted device categories,
+   non-negative money, no placeholder text, and a reconciliation that silver
+   has the same sessions and revenue as bronze for every date.
+
+Why each choice was made: [ADR-007 and ADR-008](docs/decisions.md).
+
 ## How we work
 
 - `main` is protected: every change goes through a pull request, and CI must pass.
@@ -106,7 +134,7 @@ the modelling traps from guide section 5.6 on purpose. See
 | Unit tests (pytest) | active |
 | Secret scan (gitleaks, full history) | active |
 | Docker stack smoke test (clean clone, `compose up`, `smoke_test.py`) | active |
-| dbt build on a small fixture | added with the dbt project |
+| dbt build on a small fixture (`scripts/e2e_bronze_silver.sh`, in the Docker job) | active |
 | Ossie validation and converter run | added with `semantic/` |
 | SQL and DAX parity | added with the Power BI model |
 
@@ -118,13 +146,15 @@ docker-compose.yml        the whole local stack
 Makefile                  shortcuts: make help
 docker/                   init scripts for Postgres and Polaris
 airflow/dags/             Airflow DAGs (thin; logic lives in Python modules)
-ingestion/                source -> bronze code, and the synthetic generator
+ingestion/                source -> bronze code (bronze.py), and the synthetic generator
+dbt/                      dbt project: silver (and later gold) models in DuckLake, with tests
 scripts/smoke_test.py     end-to-end check of the stack
+scripts/e2e_bronze_silver.sh  week-1 spike: sample -> bronze -> silver, with reruns
 docs/decisions.md         decision log (why we chose what we chose)
 .github/workflows/ci.yml  CI
 ```
 
-Coming next: `dbt/`, `semantic/`, `agent/`, `web/`, `powerbi/`.
+Coming next: gold models, Airflow DAGs, `semantic/`, `agent/`, `web/`, `powerbi/`.
 
 ## Corrections to AI-assisted suggestions
 
@@ -137,3 +167,4 @@ The guide asks us to record where AI-generated suggestions needed fixing.
 | PyIceberg | Default settings | PyIceberg asks for vended credentials, which MinIO (no STS) cannot give | Send an empty `X-Iceberg-Access-Delegation` header and use our own S3 keys |
 | DuckDB | Latest DuckDB (2.0) | Guide v3 requires 1.5.x, and a catalog created by 2.0 is refused by 1.5 | Pin `duckdb==1.5.5` everywhere |
 | Synthetic data | Copy midnight-crossing sessions whole to the next day | Revenue would be counted twice | Split hits and totals at midnight |
+| Bronze write | Install `pyiceberg[s3fs,pyarrow]` only | Writing a table partitioned by `month(date)` needs the `pyiceberg-core` extra ("pyiceberg_core needs to be installed") | Add the extra and pin `pyiceberg-core==0.10.1` |

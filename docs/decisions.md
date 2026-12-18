@@ -101,3 +101,61 @@ done once we have access; then only the extract step changes.
 
 **Note.** Like the source, `date` is text (`'20161101'`). The bronze writer
 converts it to a real DATE before writing, so Iceberg can partition by month.
+
+## ADR-007: The bronze Iceberg table
+
+**Decision.** One Iceberg table, `bronze.ga.ga_sessions` (catalog `bronze`,
+namespace `ga`), written by `ingestion/bronze.py` with PyIceberg. It keeps the
+source's column names and nesting, adds `_ingested_at`, `_source_table` and
+`_batch_id`, and is partitioned by `month(date)`. A small `ga.load_audit`
+table records each load's source and loaded row counts.
+
+**Why.**
+- *DATE, not text.* Iceberg's month transform only works on a date or
+  timestamp, so `'20161101'` becomes `2016-11-01` before writing (guide
+  section 4). Every other value stays exactly as received.
+- *Month, not day, partitions.* One day of real GA data is a few MB. Day
+  partitions would create hundreds of tiny files over four months; a month
+  partition keeps files fewer and larger, and queries that filter on a date
+  still skip the other months.
+- *Overwrite by date, in one commit.* A load deletes that date's rows and
+  appends the new ones in a single Iceberg snapshot. Running the same day
+  twice leaves the same rows, and a reader never sees the day half-written.
+- *Fail loudly on a count mismatch.* After writing, the loader counts the
+  date's rows in the table and fails if they differ from the source (guide
+  section 4, step 4). The loader also refuses a file containing rows for a
+  different date, because it would otherwise touch dates it does not replace.
+
+**Trade-off.** Replacing one day inside a month partition rewrites that
+month's data file for the affected rows (copy-on-write). At this data size
+that is milliseconds; at a much larger size we would partition by day.
+
+## ADR-008: dbt reads Iceberg through DuckDB and writes silver to DuckLake
+
+**Decision.** One dbt project (`dbt/`) with dbt-duckdb 1.12.0. Its profile
+starts an in-memory DuckDB that attaches two catalogs:
+`bronze` (Polaris, Iceberg REST, read-only) and `lake` (DuckLake, catalog in
+the `ducklake` Postgres database, files in `s3://ducklake/`). Models are
+written to `lake.silver`, later `lake.gold`.
+
+**Why.**
+- DuckDB's `iceberg` extension reads the bronze table straight from Polaris,
+  so there is no copy step between bronze and silver.
+- DuckDB keeps nothing itself (`:memory:`); everything durable is in Postgres
+  and MinIO, so several Airflow tasks can use the lake (ADR-001).
+- Polaris hands out no temporary S3 keys (MinIO has no STS, ADR-002), so the
+  attach uses `ACCESS_DELEGATION_MODE none` and DuckDB reads the files with
+  its own MinIO secret.
+
+**Incremental silver, safe to rerun.** `slv_sessions` uses `delete+insert`
+on `session_date`. Each run finds dates whose bronze rows were loaded after
+the newest load already in silver, deletes those dates from silver and
+inserts them again. This matches guide section 7: however many transform runs
+fire, the result is the same. `dbt build --full-refresh` rebuilds from bronze.
+
+**Unknown values.** NULL, empty text, `(not set)` and
+`not available in demo dataset` become `Unknown`. GA's own labels
+`(none)`, `(direct)` and `(not provided)` mean something, so they stay.
+
+**Trade-off.** `delete+insert` by date rewrites a whole day even if one row
+changed. Days are small, and it is the simplest rule that is always correct.

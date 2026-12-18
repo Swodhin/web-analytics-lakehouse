@@ -6,10 +6,10 @@ VENV   ?= .venv
 BIN     = $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up down reset ps logs smoke sample lint format test check
+.PHONY: help env install up down reset ps logs smoke sample bronze dbt-build spike lint format test check
 
 help: ## List the available commands
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-10s %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example (only if .env does not exist yet)
 	@test -f .env && echo ".env already exists, leaving it alone" || (cp .env.example .env && echo "created .env - change the passwords in it")
@@ -39,6 +39,16 @@ smoke: ## Check Airflow, Iceberg (Polaris + MinIO) and DuckLake end to end
 
 sample: ## Write the synthetic GA sample (Nov 2016 - Feb 2017) to data/synthetic/
 	$(BIN)/python -m ingestion.synthetic.generate_ga_sessions
+
+DATE ?= 2016-11-01
+bronze: ## Load one day of the sample into the Iceberg bronze table (DATE=2016-11-01)
+	$(BIN)/python -m ingestion.bronze --date $(DATE)
+
+dbt-build: ## Build and test the dbt models (silver in DuckLake), reading passwords from .env
+	set -a && . ./.env && set +a && cd dbt && ../$(BIN)/dbt build --profiles-dir .
+
+spike: ## Spike end to end: sample -> bronze (Iceberg) -> silver (DuckLake), with reruns
+	scripts/e2e_bronze_silver.sh
 
 lint: ## Check code style and common bugs
 	$(BIN)/ruff check .

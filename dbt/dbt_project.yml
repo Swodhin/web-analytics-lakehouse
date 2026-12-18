@@ -1,0 +1,27 @@
+# dbt project: bronze (Iceberg) -> silver and gold (DuckLake).
+# Run from this folder with `make dbt-build` (it loads .env first).
+name: ga_lakehouse
+version: "0.1.0"
+profile: ga_lakehouse
+config-version: 2
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  ga_lakehouse:
+    # Every model is written to the DuckLake attached as "lake" (see profiles.yml).
+    +database: lake
+    silver:
+      +schema: silver
+      +materialized: incremental
+      +on_schema_change: fail
+
+data_tests:
+  ga_lakehouse:
+    +store_failures: false
+
+flags:
+  send_anonymous_usage_stats: false  # no telemetry calls from laptops or CI
