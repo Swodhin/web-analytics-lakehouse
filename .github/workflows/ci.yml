@@ -7,7 +7,7 @@
 #   [x] unit tests      pytest
 #   [x] secret scan     gitleaks (whole git history)
 #   [x] stack smoke     docker compose up + scripts/smoke_test.py
-#   [ ] dbt build       on a small synthetic fixture   (with the dbt project)
+#   [x] dbt build       on a small synthetic fixture   (stack job: scripts/e2e_bronze_silver.sh)
 #   [ ] Ossie           validation + converter run      (with semantic/)
 #   [ ] SQL/DAX parity                                  (with the Power BI model)
 name: CI
@@ -66,7 +66,7 @@ jobs:
             git /repo --redact --verbose --exit-code 1
 
   stack-smoke:
-    name: Docker stack smoke test
+    name: Docker stack smoke test and dbt build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -83,6 +83,11 @@ jobs:
           docker compose up -d --wait
       - name: Smoke test
         run: python scripts/smoke_test.py
+      - name: Bronze to silver end to end (Iceberg -> dbt -> DuckLake, with reruns)
+        run: bash scripts/e2e_bronze_silver.sh
+        env:
+          PY: python
+          DBT: dbt
       - name: Show service status and logs
         if: failure()
         run: |
