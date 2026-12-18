@@ -1,0 +1,269 @@
+# One-command local stack for the Web Analytics Lakehouse.
+#
+#   cp .env.example .env      # once
+#   docker compose up -d --wait
+#
+# Services
+#   postgres       one PostgreSQL server holding three separate databases:
+#                    airflow   (Airflow metadata), ducklake (DuckLake catalog),
+#                    polaris   (Iceberg REST catalog metadata)
+#   minio          S3-compatible object storage for Iceberg and DuckLake files
+#   minio-init     one-shot job: creates the buckets with the plain S3 API
+#   polaris        Apache Polaris, the Iceberg REST catalog for the bronze layer
+#   polaris-*      one-shot jobs: create Polaris tables, then the "bronze" catalog
+#   airflow-*      Airflow 3 (LocalExecutor): api-server (UI), scheduler,
+#                    dag-processor, triggerer, plus a one-shot init job
+#
+# Every image is pinned to an exact version so a clean clone behaves the same
+# on every machine. Change versions in one place: the image: lines below.
+
+x-airflow-common: &airflow-common
+  image: apache/airflow:3.4.1-python3.12
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?set AIRFLOW_JWT_SECRET in .env}
+    AIRFLOW__API_AUTH__JWT_ISSUER: airflow
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    # Connections the DAGs will use. Credentials come from .env, never from code.
+    AIRFLOW_CONN_MINIO_S3: >-
+      {"conn_type": "aws", "login": "${MINIO_ROOT_USER}", "password": "${MINIO_ROOT_PASSWORD}",
+       "extra": {"endpoint_url": "http://minio:9000", "region_name": "us-east-1"}}
+    AIRFLOW_CONN_DUCKLAKE_CATALOG: postgresql://${DUCKLAKE_DB_USER}:${DUCKLAKE_DB_PASSWORD}@postgres:5432/ducklake
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags
+    - ./airflow/plugins:/opt/airflow/plugins
+    - airflow-logs:/opt/airflow/logs
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on: &airflow-common-depends-on
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      # Read by docker/postgres/initdb/01-create-databases.sh on first start.
+      AIRFLOW_DB_USER: ${AIRFLOW_DB_USER}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      DUCKLAKE_DB_USER: ${DUCKLAKE_DB_USER}
+      DUCKLAKE_DB_PASSWORD: ${DUCKLAKE_DB_PASSWORD}
+      POLARIS_DB_USER: ${POLARIS_DB_USER}
+      POLARIS_DB_PASSWORD: ${POLARIS_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  minio:
+    # The MinIO community repo was archived in April 2026 and no longer publishes
+    # images. This is a pinned third-party rebuild of the last source releases
+    # (see docs/decisions.md, ADR-003). Local development only.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - minio-data:/data
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  minio-init:
+    # Plain S3 API (aws-cli), not MinIO's own tool, so storage stays swappable
+    # for SeaweedFS or Garage.
+    image: amazon/aws-cli:2.44.3
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+      BUCKETS: ${S3_BUCKET_BRONZE} ${S3_BUCKET_DUCKLAKE}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        for b in $$BUCKETS; do
+          if aws --endpoint-url http://minio:9000 s3api head-bucket --bucket "$$b" 2>/dev/null; then
+            echo "bucket $$b already exists"
+          else
+            aws --endpoint-url http://minio:9000 s3api create-bucket --bucket "$$b"
+            echo "created bucket $$b"
+          fi
+        done
+    restart: "no"
+
+  polaris-bootstrap:
+    # Creates Polaris's own tables in Postgres and the root principal. Safe to
+    # rerun: the second time it prints "already bootstrapped; skipping".
+    image: apache/polaris-admin-tool:1.9.1
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &polaris-db-env
+      POLARIS_PERSISTENCE_TYPE: relational-jdbc
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/polaris
+      QUARKUS_DATASOURCE_USERNAME: ${POLARIS_DB_USER}
+      QUARKUS_DATASOURCE_PASSWORD: ${POLARIS_DB_PASSWORD}
+    command:
+      - bootstrap
+      - --realm=POLARIS
+      - --credential=POLARIS,${POLARIS_ROOT_CLIENT_ID},${POLARIS_ROOT_CLIENT_SECRET}
+    restart: "no"
+
+  polaris:
+    image: apache/polaris:1.9.1
+    depends_on:
+      polaris-bootstrap:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *polaris-db-env
+      # Polaris writes Iceberg metadata files to MinIO with these credentials.
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: us-east-1
+      POLARIS_REALM_CONTEXT_REALMS: POLARIS
+    ports:
+      - "${POLARIS_PORT:-8181}:8181"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8182/q/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  polaris-init:
+    # Creates the "bronze" Iceberg catalog in Polaris (idempotent).
+    image: apache/polaris:1.9.1
+    depends_on:
+      polaris:
+        condition: service_healthy
+    environment:
+      POLARIS_URL: http://polaris:8181
+      CLIENT_ID: ${POLARIS_ROOT_CLIENT_ID}
+      CLIENT_SECRET: ${POLARIS_ROOT_CLIENT_SECRET}
+      CATALOG_NAME: ${ICEBERG_CATALOG_NAME}
+      BUCKET: ${S3_BUCKET_BRONZE}
+    volumes:
+      - ./docker/polaris/create-catalog.sh:/create-catalog.sh:ro
+    entrypoint: ["/bin/sh", "/create-catalog.sh"]
+    restart: "no"
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        mkdir -p /opt/airflow/logs
+        chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs
+        /entrypoint airflow version
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?set AIRFLOW_ADMIN_PASSWORD in .env}
+    user: "0:0"
+    depends_on:
+      <<: *airflow-common-depends-on
+      # Start Airflow only once storage and the Iceberg catalog are ready.
+      minio-init:
+        condition: service_completed_successfully
+      polaris-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  airflow-apiserver:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "${AIRFLOW_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8974/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 15s
+      timeout: 15s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-triggerer:
+    <<: *airflow-common
+    command: triggerer
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type TriggererJob --hostname "$${HOSTNAME}"']
+      interval: 15s
+      timeout: 15s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  minio-data:
+  airflow-logs:
