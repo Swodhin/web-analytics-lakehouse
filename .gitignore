@@ -221,3 +221,53 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Web Analytics Lakehouse: project-specific rules (guide section 11)
+# ---------------------------------------------------------------------------
+# Secrets and credentials: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+gcp-key*.json
+
+# Raw and generated data files (regenerate them, don't commit them)
+data/
+*.parquet
+*.avro
+*.csv.gz
+
+# Local database files
+*.duckdb
+*.duckdb.wal
+*.ducklake
+*.db
+*.sqlite
+
+# dbt build output
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Airflow runtime files
+airflow/logs/
+airflow/*.cfg
+airflow/*.pid
+
+# Front end
+node_modules/
+web/dist/
+
+# Power BI data cache and local settings
+cache.abf
+**/.pbi/localSettings.json
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
