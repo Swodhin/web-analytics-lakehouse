@@ -1,5 +1,11 @@
 # Python tools for your laptop and CI. Every version is pinned on purpose.
 # Install into a virtual environment:  make install
+#
+# DuckDB stays on 1.5.x for the whole project (guide v3, section 2).
+# A DuckLake catalog written by a newer DuckDB cannot be read by an older one.
+duckdb==1.5.5
+pyarrow==26.0.1
+pyiceberg[s3fs,pyarrow]==0.12.0
 
 # quality tools
 ruff==0.17.8

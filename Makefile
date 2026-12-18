@@ -6,15 +6,36 @@ VENV   ?= .venv
 BIN     = $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help install lint format
+.PHONY: help env install up down reset ps logs smoke lint format
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
+
+env: ## Create .env from .env.example (only if .env does not exist yet)
+	@test -f .env && echo ".env already exists, leaving it alone" || (cp .env.example .env && echo "created .env - change the passwords in it")
 
 install: ## Create .venv and install the pinned Python tools
 	$(PYTHON) -m venv $(VENV)
 	$(BIN)/pip install --upgrade pip
 	$(BIN)/pip install -r requirements-dev.txt
+
+up: env ## Start every service and wait until all are healthy
+	docker compose up -d --wait
+
+down: ## Stop the services (data is kept)
+	docker compose down
+
+reset: ## Stop the services AND delete all data volumes (fresh start)
+	docker compose down -v
+
+ps: ## Show service status
+	docker compose ps -a
+
+logs: ## Follow the logs of all services
+	docker compose logs -f --tail=100
+
+smoke: ## Check Airflow, Iceberg (Polaris + MinIO) and DuckLake end to end
+	$(BIN)/python scripts/smoke_test.py
 
 lint: ## Check code style and common bugs
 	$(BIN)/ruff check .
@@ -23,4 +44,3 @@ lint: ## Check code style and common bugs
 format: ## Fix code style automatically
 	$(BIN)/ruff check --fix .
 	$(BIN)/ruff format .
-

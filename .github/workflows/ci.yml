@@ -6,7 +6,7 @@
 #   [x] lint            ruff
 #   [ ] unit tests      pytest                          (with the first Python module)
 #   [x] secret scan     gitleaks (whole git history)
-#   [ ] stack smoke     docker compose up + smoke test  (with docker-compose.yml)
+#   [x] stack smoke     docker compose up + scripts/smoke_test.py
 #   [ ] dbt build       on a small synthetic fixture   (with the dbt project)
 #   [ ] Ossie           validation + converter run      (with semantic/)
 #   [ ] SQL/DAX parity                                  (with the Power BI model)
@@ -51,3 +51,30 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 \
             git /repo --redact --verbose --exit-code 1
+
+  stack-smoke:
+    name: Docker stack smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Start the stack from a clean clone
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+      - name: Smoke test
+        run: python scripts/smoke_test.py
+      - name: Show service status and logs
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=200
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
