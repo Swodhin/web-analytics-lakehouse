@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: slv_hit_products
+    description: >
+      One row per product per hit, unnested from the product list of each hit.
+      Joins to slv_hits on hit_key. Includes impressions (products only shown
+      in a list): filter is_impression = false for views, carts and sales.
+      Incremental: each run replaces the dates that changed in bronze.
+    columns:
+      - name: hit_product_key
+        description: "md5 of session_key | hit_number | product_index."
+        data_tests: [unique, not_null]
+      - name: hit_key
+        description: The hit this product belongs to.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('slv_hits')
+                field: hit_key
+      - name: session_key
+        data_tests: [not_null]
+      - name: session_date
+        data_tests: [not_null]
+      - name: product_index
+        description: Position of the product in the hit's product list, from 1.
+        data_tests: [not_null]
+      - name: ecommerce_action_type
+        description: The ecommerce step of the hit (same codes as slv_hits).
+        data_tests: [not_null]
+      - name: product_sku
+        data_tests: [not_null]
+      - name: product_name
+        data_tests: [not_null]
+      - name: product_category
+        description: Category path, or 'Unknown' where the source had a placeholder.
+        data_tests: [not_null]
+      - name: product_list_position
+        description: Position in the product list as the source reported it. Often NULL.
+      - name: product_price_usd
+        data_tests: [non_negative]
+      - name: product_quantity
+        description: Units. 0 where the source had none (views, impressions).
+        data_tests: [not_null, non_negative]
+      - name: product_revenue_usd
+        description: Product revenue in USD. 0 unless the hit was a purchase.
+        data_tests: [not_null, non_negative]
+      - name: is_impression
+        description: True when the product was only shown in a list. Not a view or a sale.
+        data_tests: [not_null]
+      - name: is_click
+        data_tests: [not_null]
+      - name: _bronze_batch_id
+        data_tests: [not_null]
+      - name: _bronze_ingested_at
+        data_tests: [not_null]
