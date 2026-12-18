@@ -9,3 +9,4 @@ pyiceberg[s3fs,pyarrow]==0.12.0
 
 # quality tools
 ruff==0.17.8
+pytest==9.2.0
