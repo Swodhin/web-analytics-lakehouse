@@ -271,3 +271,6 @@ cache.abf
 .idea/
 .DS_Store
 Thumbs.db
+
+# Apache Ossie validator, downloaded by semantic/validate_ossie.py
+.ossie/
