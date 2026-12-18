@@ -3,9 +3,8 @@
 Google Analytics sessions for the Google Merchandise Store, from raw data to
 a governed lakehouse, a Power BI report and an AI analyst you can chat with.
 
-> Status: **week 1, setup.** Repository rules, CI and the local Docker stack
-> are in place; a synthetic sample comes next. BigQuery ingestion starts once
-> GCP access is available.
+> Status: **week 1, setup.** The local stack, CI and a synthetic sample are in
+> place. BigQuery ingestion starts once GCP access is available.
 
 ## Architecture
 
@@ -31,7 +30,7 @@ BigQuery GA sessions ──► BRONZE ──────────► SILVER �
 | Orchestration | Apache Airflow | 3.4.1 (Python 3.12) |
 | Compute | DuckDB (+ DuckLake extension) | 1.5.5 |
 | Iceberg client | PyIceberg | 0.12.0 |
-| Lint | ruff | 0.17.8 |
+| Lint / tests | ruff / pytest | 0.17.8 / 9.2.0 |
 
 ## Quick start (clean clone)
 
@@ -46,6 +45,7 @@ make env        # creates .env from .env.example; change the passwords in it
 make up         # docker compose up -d --wait  (about 1 minute the first time)
 make install    # Python virtual environment with pinned tools
 make smoke      # proves Airflow, Iceberg and DuckLake all work end to end
+make sample     # writes the synthetic GA sample to data/synthetic/
 ```
 
 No `make`? Use the commands directly: `cp .env.example .env`, then
@@ -77,6 +77,19 @@ data volumes. `make help` lists every command.
 Every "runs once" job is safe to run again: it notices the work is already
 done and exits successfully.
 
+## Synthetic data (until BigQuery access)
+
+`make sample` writes one Parquet file per day, `ga_sessions_YYYYMMDD.parquet`,
+for 1 Nov 2016 to 28 Feb 2017 (about 4,800 sessions, under 4 MB). The files
+have the same columns and nesting as the guide's BigQuery query and include
+the modelling traps from guide section 5.6 on purpose. See
+[ADR-006](docs/decisions.md) and the docstring in
+[`generate_ga_sessions.py`](ingestion/synthetic/generate_ga_sessions.py).
+
+```bash
+.venv/bin/python -m ingestion.synthetic.generate_ga_sessions --start 2016-11-01 --end 2016-11-07
+```
+
 ## How we work
 
 - `main` is protected: every change goes through a pull request, and CI must pass.
@@ -90,7 +103,7 @@ done and exits successfully.
 | Check | Status |
 |---|---|
 | Lint (ruff) | active |
-| Unit tests (pytest) | added with the first Python module |
+| Unit tests (pytest) | active |
 | Secret scan (gitleaks, full history) | active |
 | Docker stack smoke test (clean clone, `compose up`, `smoke_test.py`) | active |
 | dbt build on a small fixture | added with the dbt project |
@@ -105,12 +118,13 @@ docker-compose.yml        the whole local stack
 Makefile                  shortcuts: make help
 docker/                   init scripts for Postgres and Polaris
 airflow/dags/             Airflow DAGs (thin; logic lives in Python modules)
+ingestion/                source -> bronze code, and the synthetic generator
 scripts/smoke_test.py     end-to-end check of the stack
 docs/decisions.md         decision log (why we chose what we chose)
 .github/workflows/ci.yml  CI
 ```
 
-Coming next: `ingestion/`, `dbt/`, `semantic/`, `agent/`, `web/`, `powerbi/`.
+Coming next: `dbt/`, `semantic/`, `agent/`, `web/`, `powerbi/`.
 
 ## Corrections to AI-assisted suggestions
 
@@ -122,3 +136,4 @@ The guide asks us to record where AI-generated suggestions needed fixing.
 | Polaris catalog | Set both `endpoint` and `endpointInternal` to `http://minio:9000` | Polaris passes `endpoint` to clients; `minio` does not resolve on the laptop | Set only `endpointInternal` |
 | PyIceberg | Default settings | PyIceberg asks for vended credentials, which MinIO (no STS) cannot give | Send an empty `X-Iceberg-Access-Delegation` header and use our own S3 keys |
 | DuckDB | Latest DuckDB (2.0) | Guide v3 requires 1.5.x, and a catalog created by 2.0 is refused by 1.5 | Pin `duckdb==1.5.5` everywhere |
+| Synthetic data | Copy midnight-crossing sessions whole to the next day | Revenue would be counted twice | Split hits and totals at midnight |
