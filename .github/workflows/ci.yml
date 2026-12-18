@@ -4,7 +4,7 @@
 # Guide v3 makes all of these mandatory. Each one is added when the part of
 # the project it checks exists:
 #   [x] lint            ruff
-#   [ ] unit tests      pytest                          (with the first Python module)
+#   [x] unit tests      pytest
 #   [x] secret scan     gitleaks (whole git history)
 #   [x] stack smoke     docker compose up + scripts/smoke_test.py
 #   [ ] dbt build       on a small synthetic fixture   (with the dbt project)
@@ -36,9 +36,22 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements-dev.txt
-      - run: pip install -r requirements-dev.txt
+      - run: pip install ruff==0.17.8
       - run: ruff check --output-format=github .
       - run: ruff format --check .
+
+  test:
+    name: Unit tests (pytest)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest
 
   secret-scan:
     name: Secret scan (gitleaks)

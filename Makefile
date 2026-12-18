@@ -6,7 +6,7 @@ VENV   ?= .venv
 BIN     = $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up down reset ps logs smoke lint format
+.PHONY: help env install up down reset ps logs smoke sample lint format test check
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -37,6 +37,9 @@ logs: ## Follow the logs of all services
 smoke: ## Check Airflow, Iceberg (Polaris + MinIO) and DuckLake end to end
 	$(BIN)/python scripts/smoke_test.py
 
+sample: ## Write the synthetic GA sample (Nov 2016 - Feb 2017) to data/synthetic/
+	$(BIN)/python -m ingestion.synthetic.generate_ga_sessions
+
 lint: ## Check code style and common bugs
 	$(BIN)/ruff check .
 	$(BIN)/ruff format --check .
@@ -44,3 +47,8 @@ lint: ## Check code style and common bugs
 format: ## Fix code style automatically
 	$(BIN)/ruff check --fix .
 	$(BIN)/ruff format .
+
+test: ## Run the unit tests
+	$(BIN)/python -m pytest
+
+check: lint test ## Run everything CI runs, except the Docker smoke test

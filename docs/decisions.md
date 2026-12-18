@@ -85,3 +85,19 @@ project, with no move to 2.0. We saw why while building: a DuckLake catalog
 first written by DuckDB 2.0 was refused by 1.5.5 ("catalog version is 1.1, but
 the extension requires version 1.0"). Mixing versions can lock you out of
 your own lakehouse, so every tool must use the same DuckDB.
+
+## ADR-006: Synthetic data until BigQuery access
+
+**Decision.** `ingestion/synthetic/generate_ga_sessions.py` writes daily
+Parquet files with the same columns, types and nesting as the guide's BigQuery
+query, for Nov 2016 to Feb 2017 (4 consecutive months, guide v3 section 4).
+
+**Why.** It lets us build and test bronze, silver, gold and CI now. The data
+deliberately contains the modelling traps from guide section 5.6 (midnight
+sessions, micros, impressions, placeholders, NULLs), so tests catch them.
+
+**Trade-off.** Numbers are fake. Reconciliation against BigQuery can only be
+done once we have access; then only the extract step changes.
+
+**Note.** Like the source, `date` is text (`'20161101'`). The bronze writer
+converts it to a real DATE before writing, so Iceberg can partition by month.
