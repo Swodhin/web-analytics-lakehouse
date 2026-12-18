@@ -51,6 +51,25 @@ make sample     # writes the synthetic GA sample to data/synthetic/
 No `make`? Use the commands directly: `cp .env.example .env`, then
 `docker compose up -d --wait`, then `python scripts/smoke_test.py`.
 
+### Windows users
+
+The shell scripts in `docker/` run inside Linux containers, so they need
+Linux (LF) line endings. `.gitattributes` makes Git check them out with LF
+on every OS. If you cloned **before** that file existed and Postgres shows
+`unhealthy` (its log says `/bin/sh^M: bad interpreter`), fix your copy once:
+
+```powershell
+git pull
+git rm -r --cached -q .
+git reset --hard          # re-checks out every file with LF endings
+docker compose down -v    # Postgres only runs its setup on an empty volume
+docker compose up -d --wait
+```
+
+In PowerShell use `Copy-Item .env.example .env` instead of `cp`. Keep
+editors on LF for files in this repo (VS Code shows `LF`/`CRLF` in the
+status bar).
+
 | Service | URL | Login |
 |---|---|---|
 | Airflow UI | http://localhost:8080 | `AIRFLOW_ADMIN_USER` / `AIRFLOW_ADMIN_PASSWORD` from `.env` |
