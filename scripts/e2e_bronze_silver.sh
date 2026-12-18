@@ -49,6 +49,14 @@ echo "== silver row counts (expect 2016-11-01: 42, 2016-11-02: 50)"
   "select session_date, count(*) as sessions, sum(revenue_usd) as revenue_usd
    from {{ ref('slv_sessions') }} group by 1 order by 1")
 
+echo "== hits and products per day (expect 2016-11-01: 83 / 180, 2016-11-02: 85 / 206)"
+(cd dbt && "$DBT" show --profiles-dir . --inline \
+  "select h.session_date, h.hits, p.products
+   from (select session_date, count(*) as hits from {{ ref('slv_hits') }} group by 1) as h
+   join (select session_date, count(*) as products from {{ ref('slv_hit_products') }} group by 1) as p
+     using (session_date)
+   order by 1")
+
 echo "== 7. publish to the Postgres serving schema for Power BI, twice (safe to rerun)"
 "$PY" -m semantic.publish_serving
 "$PY" -m semantic.publish_serving

@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: slv_hits
+    description: >
+      One row per hit (page view, event, ...), unnested from the hits list of
+      each bronze session. Joins to slv_sessions on session_key. Money is in US
+      dollars and only filled on the hit that completed an order. Incremental:
+      each run replaces the dates that changed in bronze.
+    columns:
+      - name: hit_key
+        description: "md5 of session_key | hit_number."
+        data_tests: [unique, not_null]
+      - name: session_key
+        description: The session this hit belongs to.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('slv_sessions')
+                field: session_key
+      - name: session_date
+        data_tests: [not_null]
+      - name: hit_number
+        description: Order of the hit in the session, from 1.
+        data_tests: [not_null]
+      - name: hit_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['PAGE', 'EVENT', 'TRANSACTION', 'ITEM', 'SOCIAL', 'APPVIEW', 'EXCEPTION', 'TIMING', 'Unknown']
+      - name: hit_time_ms
+        description: Milliseconds from the session start to this hit.
+        data_tests: [not_null, non_negative]
+      - name: hit_at
+        description: When the hit happened (session start + hit_time_ms), UTC.
+        data_tests: [not_null]
+      - name: is_entrance
+        description: True on the first hit of the session (its landing page).
+        data_tests: [not_null]
+      - name: is_exit
+        description: True on the last hit of the session.
+        data_tests: [not_null]
+      - name: page_path
+        data_tests: [not_null]
+      - name: ecommerce_action_type
+        description: "Ecommerce step as a code: 0 none, 1 list click, 2 product view, 3 add to cart, 4 remove from cart, 5 checkout, 6 purchase, 7 refund, 8 checkout option."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['0', '1', '2', '3', '4', '5', '6', '7', '8']
+      - name: transaction_id
+        description: Order ID. Only set on the hit that completed an order, otherwise NULL.
+      - name: transaction_revenue_usd
+        description: Order revenue in USD (includes tax and shipping). NULL when the hit is not an order.
+        data_tests: [non_negative]
+      - name: transaction_tax_usd
+        data_tests: [non_negative]
+      - name: transaction_shipping_usd
+        data_tests: [non_negative]
+      - name: product_count
+        description: How many products the hit carried (rows in slv_hit_products).
+        data_tests: [not_null, non_negative]
+      - name: _bronze_batch_id
+        data_tests: [not_null]
+      - name: _bronze_ingested_at
+        description: When the bronze load ran. Used to find dates to rebuild.
+        data_tests: [not_null]
