@@ -5,7 +5,14 @@
 # A DuckLake catalog written by a newer DuckDB cannot be read by an older one.
 duckdb==1.5.5
 pyarrow==26.0.1
-pyiceberg[s3fs,pyarrow]==0.12.0
+# pyiceberg-core is needed to write a table partitioned by month(date).
+pyiceberg[s3fs,pyarrow,pyiceberg-core]==0.12.0
+pyiceberg-core==0.10.1
+
+# dbt reads bronze (Iceberg) and builds silver/gold (DuckLake) with DuckDB.
+# dbt-duckdb 1.12.0 supports DuckDB 1.5.x.
+dbt-core==1.12.8
+dbt-duckdb==1.12.0
 
 # quality tools
 ruff==0.17.8

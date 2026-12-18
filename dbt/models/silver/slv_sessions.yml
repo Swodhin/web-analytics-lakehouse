@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: slv_sessions
+    description: >
+      One row per session per date: typed, de-duplicated and flattened from
+      bronze. Money is in US dollars (converted from micros once, here), text
+      placeholders are mapped to 'Unknown', and names are snake_case.
+      Incremental: each run replaces the dates that changed in bronze.
+    columns:
+      - name: session_key
+        description: "md5 of full_visitor_id | visit_id | date (yyyymmdd). The date is part of the key because a session crossing midnight appears under two dates."
+        data_tests: [unique, not_null]
+      - name: session_date
+        description: Session date in the property time zone (America/Los_Angeles), as GA reports it.
+        data_tests: [not_null]
+      - name: full_visitor_id
+        description: Visitor ID. Kept as text, never a number.
+        data_tests: [not_null]
+      - name: visit_id
+        data_tests: [not_null]
+      - name: visit_start_at
+        description: Session start, from visitStartTime (epoch seconds, UTC).
+        data_tests: [not_null]
+      - name: is_counted_session
+        description: True where totals.visits = 1. The Sessions metric counts only these rows.
+        data_tests: [not_null]
+      - name: is_bounce
+        data_tests: [not_null]
+      - name: pageviews
+        data_tests: [not_null, non_negative]
+      - name: transactions
+        data_tests: [not_null, non_negative]
+      - name: revenue_usd
+        description: totals.totalTransactionRevenue / 1,000,000, in USD. 0 when the session bought nothing.
+        data_tests: [not_null, non_negative]
+      - name: channel_grouping
+        data_tests: [not_null]
+      - name: device_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['desktop', 'mobile', 'tablet', 'Unknown']
+      - name: country
+        description: Country, or 'Unknown' where the source had NULL or a placeholder.
+        data_tests: [not_null]
+      - name: _bronze_batch_id
+        description: The bronze load (batch) these rows came from.
+        data_tests: [not_null]
+      - name: _bronze_ingested_at
+        description: When that bronze load ran. Used to find dates to rebuild.
+        data_tests: [not_null]
