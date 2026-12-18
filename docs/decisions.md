@@ -213,3 +213,34 @@ accepted) and a card showed 42. SQL and DAX agree.
   add a read-only role that can only read `serving`.
 - Power BI Desktop rewrites `model.bim` when it saves. CI's drift check
   (`build_powerbi.py --check`) catches that; regenerate instead of saving.
+
+## ADR-010: Airflow runs the pipeline from its own image, as commands
+
+**Decision.** `airflow/Dockerfile` extends the official Airflow image with
+the pipeline's packages (`requirements-pipeline.txt`: DuckDB, PyIceberg, dbt)
+in a separate virtual environment, `/opt/lakehouse-venv`, and downloads
+DuckDB's extensions at build time. `ingestion/` and `dbt/` are mounted
+read-only. DAG tasks are `BashOperator` commands such as
+`python -m ingestion.bronze --date {{ ds }}` and `dbt build --select silver`.
+Two DAGs:
+
+- `ingest_ga`, daily over Nov 2016 to Feb 2017, catch-up off. One run loads
+  one day, taken from the logical date. `load_bronze` uses the `bronze_writer`
+  pool (1 slot) and updates the `bronze_ga_sessions` asset.
+- `transform`, scheduled on that asset, `max_active_runs=1`. It has no
+  logical date; dbt rebuilds whichever dates bronze has newer than silver.
+
+**Why.** Installing dbt and PyIceberg into Airflow's own environment would
+mix two sets of pinned packages that change on different schedules. A
+separate environment keeps both stable, and the same commands work on a
+laptop, in CI and in Airflow. Keeping the logic in `ingestion/` and dbt keeps
+the DAG files thin (guide section 7). Building "every date not yet in silver"
+follows the guide's backfill note: a backfill of 30 days fires 30 transform
+runs, and each gives the same result.
+
+**Trade-offs.** The image takes a few minutes to build the first time.
+Settings inside containers use Docker service names (`minio`, `polaris`,
+`postgres`), so `dbt/profiles.yml` now reads the hosts from `MINIO_HOST`,
+`POLARIS_HOST` and `POSTGRES_HOST`, which default to `localhost`. The extract
+step writes the synthetic sample for now; the BigQuery export replaces it.
+The failure callback only logs; alerts come later.

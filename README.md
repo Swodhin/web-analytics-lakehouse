@@ -95,8 +95,8 @@ data volumes. `make help` lists every command.
 | `polaris-bootstrap` | runs once | Creates Polaris's tables in Postgres and the root login |
 | `polaris` | long-running | Iceberg REST catalog for the bronze layer |
 | `polaris-init` | runs once | Creates the `bronze` Iceberg catalog on `s3://bronze` |
-| `airflow-init` | runs once | Migrates the Airflow database and creates the admin user |
-| `airflow-apiserver`, `-scheduler`, `-dag-processor`, `-triggerer` | long-running | Airflow 3 |
+| `airflow-init` | runs once | Migrates the Airflow database, creates the admin user and the `bronze_writer` pool |
+| `airflow-apiserver`, `-scheduler`, `-dag-processor`, `-triggerer` | long-running | Airflow 3, built from `airflow/Dockerfile` with the pipeline's packages ([ADR-010](docs/decisions.md)) |
 
 Every "runs once" job is safe to run again: it notices the work is already
 done and exits successfully.
@@ -149,6 +149,29 @@ What happens, step by step:
 
 Why each choice was made: [ADR-007 and ADR-008](docs/decisions.md).
 
+## Airflow: run the pipeline day by day
+
+Two DAGs, both paused when Airflow starts ([ADR-010](docs/decisions.md)):
+
+| DAG | Starts | Does |
+|---|---|---|
+| `ingest_ga` | one run per day of data (Nov 2016 to Feb 2017) | `extract` writes that day's file, `load_bronze` replaces that date in bronze and checks the counts |
+| `transform` | each time `ingest_ga` loads a day (the `bronze_ga_sessions` asset) | `dbt build --select silver`: builds every day bronze has that silver does not, then runs the tests |
+
+Try it with one week of the sample (PowerShell or any shell, from the repo folder):
+
+```powershell
+docker compose up -d --wait --build      # builds the Airflow image the first time (a few minutes)
+docker compose exec airflow-scheduler airflow dags unpause ingest_ga
+docker compose exec airflow-scheduler airflow dags unpause transform
+docker compose exec airflow-scheduler airflow backfill create --dag-id ingest_ga --from-date 2016-11-01 --to-date 2016-11-07
+```
+
+Then open http://localhost:8080. In `ingest_ga` each day turns green, one
+`load_bronze` at a time. `transform` runs after them. Running the same
+backfill again changes nothing. In the UI you can do the same with the
+toggles and **Trigger > Backfill**.
+
 ## Semantic layer and Power BI (week-1 spike)
 
 All business definitions (tables, joins, metrics) live in one file,
@@ -192,7 +215,8 @@ docker-compose.yml        the whole local stack
 .env.example              settings template (copy to .env)
 Makefile                  shortcuts: make help
 docker/                   init scripts for Postgres and Polaris
-airflow/dags/             Airflow DAGs (thin; logic lives in Python modules)
+airflow/                  Airflow image (Dockerfile), DAGs (thin) and shared DAG settings (plugins/lakehouse.py)
+requirements-pipeline.txt packages the pipeline runs with (laptop, CI and the Airflow image)
 ingestion/                source -> bronze code (bronze.py), and the synthetic generator
 dbt/                      dbt project: silver (and later gold) models in DuckLake, with tests
 scripts/smoke_test.py     end-to-end check of the stack
@@ -203,7 +227,7 @@ docs/decisions.md         decision log (why we chose what we chose)
 .github/workflows/ci.yml  CI
 ```
 
-Coming next: gold models, Airflow DAGs, `agent/`, `web/`.
+Coming next: gold models, the publish and maintenance DAGs, `agent/`, `web/`.
 
 ## Corrections to AI-assisted suggestions
 

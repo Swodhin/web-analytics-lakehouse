@@ -1,5 +1,7 @@
 # Connection profile for dbt-duckdb. No secrets here: every password comes
 # from environment variables, which `make dbt-build` loads from .env.
+# Hosts default to localhost (your laptop). Inside Airflow, docker-compose.yml
+# sets MINIO_HOST, POLARIS_HOST and POSTGRES_HOST to the service names.
 #
 # DuckDB is only the engine. It keeps nothing itself (":memory:"); it attaches
 #   bronze  the Iceberg catalog in Apache Polaris, read-only
@@ -23,7 +25,7 @@ ga_lakehouse:
           key_id: "{{ env_var('MINIO_ROOT_USER') }}"
           secret: "{{ env_var('MINIO_ROOT_PASSWORD') }}"
           region: us-east-1
-          endpoint: "localhost:{{ env_var('MINIO_API_PORT', '9000') }}"
+          endpoint: "{{ env_var('MINIO_HOST', 'localhost') }}:{{ env_var('MINIO_API_PORT', '9000') }}"
           url_style: path
           use_ssl: "false"
         # Polaris login (OAuth2 client credentials, the same root client as PyIceberg).
@@ -31,7 +33,7 @@ ga_lakehouse:
           name: polaris
           client_id: "{{ env_var('POLARIS_ROOT_CLIENT_ID') }}"
           client_secret: "{{ env_var('POLARIS_ROOT_CLIENT_SECRET') }}"
-          oauth2_server_uri: "http://localhost:{{ env_var('POLARIS_PORT', '8181') }}/api/catalog/v1/oauth/tokens"
+          oauth2_server_uri: "http://{{ env_var('POLARIS_HOST', 'localhost') }}:{{ env_var('POLARIS_PORT', '8181') }}/api/catalog/v1/oauth/tokens"
           oauth2_scope: "PRINCIPAL_ROLE:ALL"
       attach:
         - path: "{{ env_var('ICEBERG_CATALOG_NAME', 'bronze') }}"
@@ -40,11 +42,11 @@ ga_lakehouse:
           secret: polaris
           read_only: true
           options:
-            endpoint: "http://localhost:{{ env_var('POLARIS_PORT', '8181') }}/api/catalog"
+            endpoint: "http://{{ env_var('POLARIS_HOST', 'localhost') }}:{{ env_var('POLARIS_PORT', '8181') }}/api/catalog"
             # MinIO has no STS, so Polaris hands out no temporary keys;
             # DuckDB reads the files with the "minio" secret above (ADR-002).
             access_delegation_mode: none
-        - path: "ducklake:postgres:dbname=ducklake host=localhost port={{ env_var('POSTGRES_PORT', '5432') }} user={{ env_var('DUCKLAKE_DB_USER') }} password={{ env_var('DUCKLAKE_DB_PASSWORD') }}"
+        - path: "ducklake:postgres:dbname=ducklake host={{ env_var('POSTGRES_HOST', 'localhost') }} port={{ env_var('POSTGRES_PORT', '5432') }} user={{ env_var('DUCKLAKE_DB_USER') }} password={{ env_var('DUCKLAKE_DB_PASSWORD') }}"
           alias: lake
           options:
             data_path: "s3://{{ env_var('S3_BUCKET_DUCKLAKE', 'ducklake') }}/"
