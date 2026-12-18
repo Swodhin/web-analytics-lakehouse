@@ -1,0 +1,15 @@
+# Tool settings only. This is not an installable package.
+[project]
+name = "web-analytics-lakehouse"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["dbt/target", "dbt/dbt_packages"]
+
+[tool.ruff.lint]
+# E/F: real errors, I: import order, B: likely bugs, UP: modern syntax, S: basic security
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101", "S311"]  # assert is fine in tests; random is fine for fake data

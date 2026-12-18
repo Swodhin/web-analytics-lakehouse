@@ -1,0 +1,5 @@
+# Python tools for your laptop and CI. Every version is pinned on purpose.
+# Install into a virtual environment:  make install
+
+# quality tools
+ruff==0.17.8
