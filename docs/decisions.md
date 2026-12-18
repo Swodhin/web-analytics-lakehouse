@@ -159,3 +159,49 @@ fire, the result is the same. `dbt build --full-refresh` rebuilds from bronze.
 
 **Trade-off.** `delete+insert` by date rewrites a whole day even if one row
 changed. Days are small, and it is the simplest rule that is always correct.
+
+## ADR-009: Ossie to Power BI through the Microsoft converter and a Postgres serving schema
+
+**Decision.** `semantic/ga_analytics.ossie.yaml` is the only place tables,
+joins and metrics are defined. `semantic/build_powerbi.py` runs the Apache
+Ossie Microsoft converter (`ossie-microsoft export`) to produce a TMSL
+`model.bim`, then post-processes it, and writes it into the Power BI project
+`powerbi/ga_analytics.pbip`. Power BI imports the data from a `serving`
+schema in the `ducklake` Postgres database, filled by
+`semantic/publish_serving.py`.
+
+**Pins.** Neither package is on PyPI, so both install from GitHub at a fixed
+commit: the Ossie SDK at `apache/ossie@0d83b6d` (spec `0.3.0.dev0`) and the
+converter at `apache/ossie-converters@59423f4`. The converter's own tests use
+that same Ossie commit. The validator script and JSON schema are downloaded
+from the same Ossie commit. Upgrade both together, on a branch, and rerun
+the Power BI check.
+
+**Why.**
+- *Converter, not a hand-written model.* Power BI cannot read Ossie YAML. The
+  converter is maintained by the Ossie project, with Microsoft maintainers.
+- *TMSL `model.bim`, not TMDL.* The converter's Power BI project (TMDL) export
+  needs Microsoft's .NET Tabular Object Model installed. `model.bim` needs
+  nothing extra, and Power BI Desktop opens a project that stores its model
+  this way.
+- *Post-processing.* The converter can only bind tables to Snowflake or to a
+  placeholder Fabric source, and puts every measure on the first table. The
+  build rewrites each table to read `serving.<table>` from Postgres (Import
+  mode, server and database as Power BI parameters), marks `dates` as the date
+  table, and formats and groups measures. Any converter warning that the build
+  does not expect stops it.
+- *Postgres serving schema.* Power BI has no DuckLake connector but has a
+  built-in PostgreSQL connector (guide v3, section 10). A schema inside the
+  existing `ducklake` database needs no new database or role, so existing
+  volumes keep working.
+- *Every metric in SQL and DAX.* The SQL expression feeds the AI analyst and
+  `publish_serving.py`, which prints each metric's value; the DAX expression
+  is copied into Power BI. Until CI has a DAX engine, parity is checked by
+  hand: the Power BI card must show the number the script printed.
+
+**Trade-offs and follow-ups.**
+- Week 1 publishes silver; gold replaces it once it exists.
+- Power BI logs in as the `ducklake` owner. Before anything beyond a laptop,
+  add a read-only role that can only read `serving`.
+- Power BI Desktop rewrites `model.bim` when it saves. CI's drift check
+  (`build_powerbi.py --check`) catches that; regenerate instead of saving.

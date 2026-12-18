@@ -5,6 +5,7 @@ a governed lakehouse, a Power BI report and an AI analyst you can chat with.
 
 > Status: **week 1.** The local stack, CI and a synthetic sample are in place,
 > and the Iceberg -> DuckDB -> DuckLake path is proven with one day of data.
+> The Ossie -> Power BI path is being proven next (see [powerbi/](powerbi/README.md)).
 > BigQuery ingestion starts once GCP access is available.
 
 ## Architecture
@@ -31,6 +32,8 @@ BigQuery GA sessions ──► BRONZE ──────────► SILVER �
 | Orchestration | Apache Airflow | 3.4.1 (Python 3.12) |
 | Compute | DuckDB (+ DuckLake extension) | 1.5.5 |
 | Iceberg client | PyIceberg | 0.12.0 |
+| Semantic model | Apache Ossie spec (`apache-ossie` SDK) | 0.3.0.dev0 @ `0d83b6d` |
+| Ossie -> Power BI | `apache-ossie-microsoft` converter | 0.2.0.dev0 @ `59423f4` |
 | Lint / tests | ruff / pytest | 0.17.8 / 9.2.0 |
 
 ## Quick start (clean clone)
@@ -137,6 +140,22 @@ What happens, step by step:
 
 Why each choice was made: [ADR-007 and ADR-008](docs/decisions.md).
 
+## Semantic layer and Power BI (week-1 spike)
+
+All business definitions (tables, joins, metrics) live in one file,
+`semantic/ga_analytics.ossie.yaml`. Power BI and, later, the AI analyst read
+them from there, so "Sessions" means the same thing everywhere.
+
+```bash
+make ossie      # validate the YAML with the Apache Ossie validator
+make powerbi    # regenerate powerbi/ga_analytics.SemanticModel/model.bim from it
+make serving    # copy silver into Postgres (schema serving) and print each metric
+```
+
+How to open it in Power BI Desktop, with PowerShell commands:
+[powerbi/README.md](powerbi/README.md). Why it is built this way:
+[ADR-009](docs/decisions.md).
+
 ## How we work
 
 - `main` is protected: every change goes through a pull request, and CI must pass.
@@ -154,8 +173,8 @@ Why each choice was made: [ADR-007 and ADR-008](docs/decisions.md).
 | Secret scan (gitleaks, full history) | active |
 | Docker stack smoke test (clean clone, `compose up`, `smoke_test.py`) | active |
 | dbt build on a small fixture (`scripts/e2e_bronze_silver.sh`, in the Docker job) | active |
-| Ossie validation and converter run | added with `semantic/` |
-| SQL and DAX parity | added with the Power BI model |
+| Ossie validation, converter run and drift check (`semantic` job) | active |
+| SQL and DAX parity | by hand in Power BI Desktop for now (CI has no DAX engine) |
 
 ## Repository layout
 
@@ -168,12 +187,14 @@ airflow/dags/             Airflow DAGs (thin; logic lives in Python modules)
 ingestion/                source -> bronze code (bronze.py), and the synthetic generator
 dbt/                      dbt project: silver (and later gold) models in DuckLake, with tests
 scripts/smoke_test.py     end-to-end check of the stack
-scripts/e2e_bronze_silver.sh  week-1 spike: sample -> bronze -> silver, with reruns
+scripts/e2e_bronze_silver.sh  week-1 spike: sample -> bronze -> silver -> serving, with reruns
+semantic/                 Ossie model (the only place metrics are defined) and its build scripts
+powerbi/                  Power BI project; its semantic model is generated from semantic/
 docs/decisions.md         decision log (why we chose what we chose)
 .github/workflows/ci.yml  CI
 ```
 
-Coming next: gold models, Airflow DAGs, `semantic/`, `agent/`, `web/`, `powerbi/`.
+Coming next: gold models, Airflow DAGs, `agent/`, `web/`.
 
 ## Corrections to AI-assisted suggestions
 
