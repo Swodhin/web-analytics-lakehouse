@@ -199,6 +199,11 @@ the Power BI check.
   is copied into Power BI. Until CI has a DAX engine, parity is checked by
   hand: the Power BI card must show the number the script printed.
 
+**Result (2026-12-18).** Proven on Windows with one sample day:
+`publish_serving.py` printed `sessions_count = 42`; Power BI Desktop opened
+`powerbi/ga_analytics.pbip`, refreshed from Postgres (unencrypted connection
+accepted) and a card showed 42. SQL and DAX agree.
+
 **Trade-offs and follow-ups.**
 - Week 1 publishes silver; gold replaces it once it exists.
 - Power BI logs in as the `ducklake` owner. Before anything beyond a laptop,

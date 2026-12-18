@@ -5,7 +5,8 @@ a governed lakehouse, a Power BI report and an AI analyst you can chat with.
 
 > Status: **week 1.** The local stack, CI and a synthetic sample are in place,
 > and the Iceberg -> DuckDB -> DuckLake path is proven with one day of data.
-> The Ossie -> Power BI path is being proven next (see [powerbi/](powerbi/README.md)).
+> The Ossie -> Power BI path is proven too: Power BI Desktop opens the generated
+> model and shows the same Sessions number as the Ossie SQL (see [powerbi/](powerbi/README.md)).
 > BigQuery ingestion starts once GCP access is available.
 
 ## Architecture
