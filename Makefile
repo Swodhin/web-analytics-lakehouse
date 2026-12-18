@@ -6,7 +6,7 @@ VENV   ?= .venv
 BIN     = $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up down reset ps logs smoke sample bronze dbt-build spike lint format test check
+.PHONY: help env install up down reset ps logs smoke sample bronze dbt-build spike serving ossie powerbi lint format test check
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-10s %s\n", $$1, $$2}'
@@ -49,6 +49,15 @@ dbt-build: ## Build and test the dbt models (silver in DuckLake), reading passwo
 
 spike: ## Spike end to end: sample -> bronze (Iceberg) -> silver (DuckLake), with reruns
 	scripts/e2e_bronze_silver.sh
+
+serving: ## Copy silver into the Postgres "serving" schema for Power BI, and print the Ossie metrics
+	$(BIN)/python -m semantic.publish_serving
+
+ossie: ## Validate semantic/ga_analytics.ossie.yaml with the Apache Ossie validator
+	$(BIN)/python -m semantic.validate_ossie
+
+powerbi: ossie ## Regenerate the Power BI model (powerbi/) from the Ossie model
+	$(BIN)/python -m semantic.build_powerbi
 
 lint: ## Check code style and common bugs
 	$(BIN)/ruff check .

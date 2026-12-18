@@ -16,7 +16,8 @@ ignore = ["S101", "S311"]  # assert is fine in tests; random is fine for fake da
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/smoke_test.py" = ["S310", "S608"]  # fixed localhost URLs; values come from .env, not users
+"semantic/publish_serving.py" = ["S608"]  # table names are constants in this file, not user input
 
 [tool.pytest.ini_options]
-testpaths = ["ingestion/tests"]
+testpaths = ["ingestion/tests", "semantic/tests"]
 addopts = "-q"

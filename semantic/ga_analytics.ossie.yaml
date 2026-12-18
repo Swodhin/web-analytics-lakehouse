@@ -1,0 +1,129 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/apache/ossie/0d83b6dcdb5e958756524e91cdc99176821d365f/core-spec/ossie-schema.json
+#
+# The ONLY place where business definitions live (guide v3, section 8).
+# Power BI and the AI analyst both read their tables, joins and metrics from
+# this file. Do not define metrics in dbt, in Power BI or in agent prompts.
+#
+# Week-1 spike: two tables and one metric, to prove Ossie -> Power BI works.
+# The tables are published to the PostgreSQL "serving" schema by
+# semantic/publish_serving.py. They come from silver for now; they will
+# point at gold tables once gold exists.
+#
+# Pinned to Ossie spec 0.3.0.dev0 (apache/ossie @ 0d83b6d), the version the
+# Microsoft converter we pin is tested against. See ADR-009.
+#
+# Every metric has two expressions that must give the same number:
+#   sql        OSSIE_SQL_2026, used by the AI analyst and by SQL checks
+#   DAX        used by Power BI (the converter copies it into the model)
+
+version: "0.3.0.dev0"
+name: ga_analytics
+description: >
+  Google Analytics sessions for the Google Merchandise Store.
+  One governed set of tables, joins and metrics for Power BI and the AI analyst.
+
+datasets:
+  - name: sessions
+    source: serving.sessions
+    description: One row per session per date, cleaned (from silver slv_sessions).
+    primary_key: [session_key]
+    ai_context:
+      synonyms: ["visits", "web sessions"]
+    fields:
+      - name: session_key
+        description: Unique key of a session on a date.
+        expression:
+          sql: session_key
+        datatype: String
+      - name: session_date
+        description: Date of the session in the store's time zone (America/Los_Angeles). Joins to dates.
+        expression:
+          sql: session_date
+        datatype: Date
+        dimension:
+          is_time: true
+      - name: is_counted_session
+        description: True where GA counts the row as a session (totals.visits = 1).
+        expression:
+          sql: is_counted_session
+        datatype: Boolean
+      - name: channel_grouping
+        description: Marketing channel, for example Organic Search or Referral.
+        expression:
+          sql: channel_grouping
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["channel", "traffic source"]
+      - name: device_category
+        description: desktop, mobile, tablet or Unknown.
+        expression:
+          sql: device_category
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["device"]
+      - name: country
+        description: Visitor country, or Unknown.
+        expression:
+          sql: country
+        datatype: String
+        dimension:
+          is_time: false
+
+  - name: dates
+    source: serving.dates
+    description: One row per calendar day covered by the data. The date table for Power BI.
+    primary_key: [date]
+    fields:
+      - name: date
+        description: Calendar day.
+        expression:
+          sql: date
+        datatype: Date
+        dimension:
+          is_time: true
+      - name: year
+        expression:
+          sql: year
+        datatype: Integer
+        dimension:
+          is_time: true
+      - name: month_number
+        description: 1 to 12.
+        expression:
+          sql: month_number
+        datatype: Integer
+        dimension:
+          is_time: true
+      - name: year_month
+        description: Month as text, for example 2016-11.
+        expression:
+          sql: year_month
+        datatype: String
+        dimension:
+          is_time: true
+        ai_context:
+          synonyms: ["month"]
+
+relationships:
+  - name: sessions_to_dates
+    from: sessions
+    to: dates
+    from_columns: [session_date]
+    to_columns: [date]
+
+metrics:
+  - name: sessions_count
+    description: >
+      Number of sessions, as Google Analytics counts them: rows where
+      totals.visits = 1. Rows with no counted visit are excluded.
+    ai_context:
+      synonyms: ["sessions", "visits", "number of sessions"]
+    expression:
+      sql: SUM(CASE WHEN sessions.is_counted_session THEN 1 ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE())

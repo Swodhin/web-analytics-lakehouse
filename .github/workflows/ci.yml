@@ -8,8 +8,8 @@
 #   [x] secret scan     gitleaks (whole git history)
 #   [x] stack smoke     docker compose up + scripts/smoke_test.py
 #   [x] dbt build       on a small synthetic fixture   (stack job: scripts/e2e_bronze_silver.sh)
-#   [ ] Ossie           validation + converter run      (with semantic/)
-#   [ ] SQL/DAX parity                                  (with the Power BI model)
+#   [x] Ossie           validation + converter run + drift check (semantic job)
+#   [ ] SQL/DAX parity  needs a DAX engine; checked by hand in Power BI Desktop for now
 name: CI
 
 on:
@@ -53,6 +53,22 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest
 
+  semantic:
+    name: Ossie model and Power BI build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Validate the Ossie model (Apache Ossie validator)
+        run: python -m semantic.validate_ossie
+      - name: Generated Power BI model matches the Ossie model (drift check)
+        run: python -m semantic.build_powerbi --check
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-24.04
@@ -83,7 +99,7 @@ jobs:
           docker compose up -d --wait
       - name: Smoke test
         run: python scripts/smoke_test.py
-      - name: Bronze to silver end to end (Iceberg -> dbt -> DuckLake, with reruns)
+      - name: Bronze to silver to serving end to end (Iceberg -> dbt -> DuckLake -> Postgres, with reruns)
         run: bash scripts/e2e_bronze_silver.sh
         env:
           PY: python
