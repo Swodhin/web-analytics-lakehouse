@@ -7,6 +7,7 @@
 #   3. load 2016-11-02, dbt build again      (the incremental model picks up the new day)
 #   4. reload 2016-11-01, dbt build          (silver replaces that day, no duplicates)
 #   5. dbt build --full-refresh              (rebuilding from scratch gives the same result)
+#   6. publish serving tables twice          (Postgres copy for Power BI; prints Ossie metrics)
 #
 # Needs the stack running (`make up`) and the Python tools (`make install`).
 # Run it with `make spike`. Safe to run any number of times.
@@ -48,4 +49,8 @@ echo "== silver row counts (expect 2016-11-01: 42, 2016-11-02: 50)"
   "select session_date, count(*) as sessions, sum(revenue_usd) as revenue_usd
    from {{ ref('slv_sessions') }} group by 1 order by 1")
 
-echo "e2e passed: bronze -> silver works and reruns change nothing"
+echo "== 7. publish to the Postgres serving schema for Power BI, twice (safe to rerun)"
+"$PY" -m semantic.publish_serving
+"$PY" -m semantic.publish_serving
+
+echo "e2e passed: bronze -> silver -> serving works and reruns change nothing"
