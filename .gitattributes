@@ -1,0 +1,16 @@
+# Always check out text files with LF line endings, on every OS.
+# Shell scripts run inside Linux containers; with Windows CRLF endings they
+# fail with "/bin/sh^M: bad interpreter" (Postgres then never becomes healthy).
+* text=auto eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.env.example text eol=lf
+Makefile text eol=lf
+
+# Binary files: never touch their bytes.
+*.parquet binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.abf binary
