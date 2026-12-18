@@ -3,9 +3,9 @@
 Google Analytics sessions for the Google Merchandise Store, from raw data to
 a governed lakehouse, a Power BI report and an AI analyst you can chat with.
 
-> Status: **week 1, setup.** Repository rules and CI first; the local stack
-> and a synthetic sample come next. BigQuery ingestion starts once GCP access
-> is available.
+> Status: **week 1, setup.** Repository rules, CI and the local Docker stack
+> are in place; a synthetic sample comes next. BigQuery ingestion starts once
+> GCP access is available.
 
 ## Architecture
 
@@ -20,6 +20,62 @@ BigQuery GA sessions ──► BRONZE ──────────► SILVER �
                                                    Power BI   +   AI analyst
                          Apache Airflow orchestrates every step
 ```
+
+## Stack (pinned versions)
+
+| Layer | Tool | Version |
+|---|---|---|
+| Object storage | MinIO (`pgsty/minio`, see [ADR-003](docs/decisions.md)) | RELEASE.2026-08-04T00-00-00Z |
+| Iceberg REST catalog | Apache Polaris | 1.9.1 |
+| Catalog database | PostgreSQL | 17.12 |
+| Orchestration | Apache Airflow | 3.4.1 (Python 3.12) |
+| Compute | DuckDB (+ DuckLake extension) | 1.5.5 |
+| Iceberg client | PyIceberg | 0.12.0 |
+| Lint | ruff | 0.17.8 |
+
+## Quick start (clean clone)
+
+You need Docker Desktop (or Docker Engine with Compose v2), Python 3.12+, and
+about 4 GB of free RAM for Docker.
+
+```bash
+git clone https://github.com/Swodhin/web-analytics-lakehouse.git
+cd web-analytics-lakehouse
+
+make env        # creates .env from .env.example; change the passwords in it
+make up         # docker compose up -d --wait  (about 1 minute the first time)
+make install    # Python virtual environment with pinned tools
+make smoke      # proves Airflow, Iceberg and DuckLake all work end to end
+```
+
+No `make`? Use the commands directly: `cp .env.example .env`, then
+`docker compose up -d --wait`, then `python scripts/smoke_test.py`.
+
+| Service | URL | Login |
+|---|---|---|
+| Airflow UI | http://localhost:8080 | `AIRFLOW_ADMIN_USER` / `AIRFLOW_ADMIN_PASSWORD` from `.env` |
+| MinIO console | http://localhost:9001 | `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` |
+| Polaris (Iceberg REST) | http://localhost:8181/api/catalog | client `root` + `POLARIS_ROOT_CLIENT_SECRET` |
+| PostgreSQL | localhost:5432 | databases `airflow`, `ducklake`, `polaris` |
+
+`make down` stops everything and keeps data. `make reset` also deletes all
+data volumes. `make help` lists every command.
+
+### What `docker compose up` starts
+
+| Service | Kind | What it does |
+|---|---|---|
+| `postgres` | long-running | One server, three databases with separate logins ([ADR-001](docs/decisions.md)) |
+| `minio` | long-running | S3-compatible storage for all Iceberg and DuckLake files |
+| `minio-init` | runs once | Creates the `bronze` and `ducklake` buckets with the plain S3 API |
+| `polaris-bootstrap` | runs once | Creates Polaris's tables in Postgres and the root login |
+| `polaris` | long-running | Iceberg REST catalog for the bronze layer |
+| `polaris-init` | runs once | Creates the `bronze` Iceberg catalog on `s3://bronze` |
+| `airflow-init` | runs once | Migrates the Airflow database and creates the admin user |
+| `airflow-apiserver`, `-scheduler`, `-dag-processor`, `-triggerer` | long-running | Airflow 3 |
+
+Every "runs once" job is safe to run again: it notices the work is already
+done and exits successfully.
 
 ## How we work
 
@@ -36,7 +92,7 @@ BigQuery GA sessions ──► BRONZE ──────────► SILVER �
 | Lint (ruff) | active |
 | Unit tests (pytest) | added with the first Python module |
 | Secret scan (gitleaks, full history) | active |
-| Docker stack smoke test (clean clone, `compose up`) | added with the Docker stack |
+| Docker stack smoke test (clean clone, `compose up`, `smoke_test.py`) | active |
 | dbt build on a small fixture | added with the dbt project |
 | Ossie validation and converter run | added with `semantic/` |
 | SQL and DAX parity | added with the Power BI model |
@@ -44,19 +100,25 @@ BigQuery GA sessions ──► BRONZE ──────────► SILVER �
 ## Repository layout
 
 ```
+docker-compose.yml        the whole local stack
+.env.example              settings template (copy to .env)
 Makefile                  shortcuts: make help
+docker/                   init scripts for Postgres and Polaris
+airflow/dags/             Airflow DAGs (thin; logic lives in Python modules)
+scripts/smoke_test.py     end-to-end check of the stack
 docs/decisions.md         decision log (why we chose what we chose)
 .github/workflows/ci.yml  CI
 ```
 
-The full layout from the guide (`docker-compose.yml`, `airflow/`,
-`ingestion/`, `dbt/`, `semantic/`, `agent/`, `web/`, `powerbi/`) is added
-step by step.
+Coming next: `ingestion/`, `dbt/`, `semantic/`, `agent/`, `web/`, `powerbi/`.
 
 ## Corrections to AI-assisted suggestions
 
 The guide asks us to record where AI-generated suggestions needed fixing.
-Each row says what was suggested, what was wrong, and how it was fixed.
 
 | Area | First suggestion | What was wrong | Fix |
 |---|---|---|---|
+| Polaris bootstrap | Run the admin tool against an empty `polaris` database | Polaris expects the `polaris_schema` schema to exist and failed with "no schema has been selected" | The Postgres init script creates it |
+| Polaris catalog | Set both `endpoint` and `endpointInternal` to `http://minio:9000` | Polaris passes `endpoint` to clients; `minio` does not resolve on the laptop | Set only `endpointInternal` |
+| PyIceberg | Default settings | PyIceberg asks for vended credentials, which MinIO (no STS) cannot give | Send an empty `X-Iceberg-Access-Delegation` header and use our own S3 keys |
+| DuckDB | Latest DuckDB (2.0) | Guide v3 requires 1.5.x, and a catalog created by 2.0 is refused by 1.5 | Pin `duckdb==1.5.5` everywhere |
