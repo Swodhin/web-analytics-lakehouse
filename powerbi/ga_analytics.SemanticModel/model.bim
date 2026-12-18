@@ -1,0 +1,179 @@
+{
+  "name": "ga_analytics",
+  "compatibilityLevel": 1702,
+  "model": {
+    "tables": [
+      {
+        "name": "sessions",
+        "columns": [
+          {
+            "name": "session_key",
+            "sourceColumn": "session_key",
+            "dataType": "string",
+            "description": "Unique key of a session on a date.",
+            "isKey": true
+          },
+          {
+            "name": "session_date",
+            "sourceColumn": "session_date",
+            "dataType": "dateTime",
+            "description": "Date of the session in the store's time zone (America/Los_Angeles). Joins to dates.",
+            "formatString": "yyyy-mm-dd"
+          },
+          {
+            "name": "is_counted_session",
+            "sourceColumn": "is_counted_session",
+            "dataType": "boolean",
+            "description": "True where GA counts the row as a session (totals.visits = 1)."
+          },
+          {
+            "name": "channel_grouping",
+            "sourceColumn": "channel_grouping",
+            "dataType": "string",
+            "description": "Marketing channel, for example Organic Search or Referral.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"channel\", \"traffic source\"]}"
+              }
+            ]
+          },
+          {
+            "name": "device_category",
+            "sourceColumn": "device_category",
+            "dataType": "string",
+            "description": "desktop, mobile, tablet or Unknown.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"device\"]}"
+              }
+            ]
+          },
+          {
+            "name": "country",
+            "sourceColumn": "country",
+            "dataType": "string",
+            "description": "Visitor country, or Unknown."
+          }
+        ],
+        "description": "One row per session per date, cleaned (from silver slv_sessions).",
+        "partitions": [
+          {
+            "name": "sessions",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
+                "    Data = Source{[Schema=\"serving\", Item=\"sessions\"]}[Data]",
+                "in",
+                "    Data"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "OssieAIContext",
+            "value": "{\"synonyms\": [\"visits\", \"web sessions\"]}"
+          }
+        ],
+        "measures": [
+          {
+            "name": "sessions_count",
+            "expression": "CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE())",
+            "description": "Number of sessions, as Google Analytics counts them: rows where totals.visits = 1. Rows with no counted visit are excluded.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions\", \"visits\", \"number of sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "dates",
+        "columns": [
+          {
+            "name": "date",
+            "sourceColumn": "date",
+            "dataType": "dateTime",
+            "description": "Calendar day.",
+            "formatString": "yyyy-mm-dd",
+            "isKey": true
+          },
+          {
+            "name": "year",
+            "sourceColumn": "year",
+            "dataType": "int64"
+          },
+          {
+            "name": "month_number",
+            "sourceColumn": "month_number",
+            "dataType": "int64",
+            "description": "1 to 12."
+          },
+          {
+            "name": "year_month",
+            "sourceColumn": "year_month",
+            "dataType": "string",
+            "description": "Month as text, for example 2016-11.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"month\"]}"
+              }
+            ]
+          }
+        ],
+        "description": "One row per calendar day covered by the data. The date table for Power BI.",
+        "partitions": [
+          {
+            "name": "dates",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
+                "    Data = Source{[Schema=\"serving\", Item=\"dates\"]}[Data]",
+                "in",
+                "    Data"
+              ]
+            }
+          }
+        ],
+        "dataCategory": "Time"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "PostgresServer",
+        "kind": "m",
+        "expression": "\"localhost:5432\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "PostgresDatabase",
+        "kind": "m",
+        "expression": "\"ducklake\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "description": "Google Analytics sessions for the Google Merchandise Store. One governed set of tables, joins and metrics for Power BI and the AI analyst.\n",
+    "relationships": [
+      {
+        "name": "sessions_to_dates",
+        "fromTable": "sessions",
+        "fromColumn": "session_date",
+        "toTable": "dates",
+        "toColumn": "date"
+      }
+    ],
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3"
+  }
+}

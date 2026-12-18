@@ -1,0 +1,4 @@
+# Power BI Desktop writes these on your laptop; they are not part of the project.
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+**/.pbi/unappliedChanges.json
