@@ -177,15 +177,41 @@ def read_synthetic_day(source_dir: Path, day: date) -> pa.Table:
     return pq.read_table(path)
 
 
+SQL_DIR = Path(__file__).parent / "sql"
+
+
+def read_bigquery_day(project: str, day: date) -> pa.Table:
+    """Read one day from BigQuery (the real source), shaped like the bronze table."""
+    from google.cloud import bigquery
+
+    from ingestion.synthetic.generate_ga_sessions import SCHEMA
+
+    client = bigquery.Client(project=project)
+    sql = (SQL_DIR / "ga_sessions_day.sql").read_text()
+    params = [bigquery.ScalarQueryParameter("suffix", "STRING", f"{day:%Y%m%d}")]
+
+    dry = client.query(sql, job_config=bigquery.QueryJobConfig(dry_run=True, query_parameters=params))
+    print(f"BigQuery will read {dry.total_bytes_processed / 1_000_000:.1f} MB")
+
+    job = client.query(sql, job_config=bigquery.QueryJobConfig(query_parameters=params))
+    return job.result().to_arrow(create_bqstorage_client=False).cast(SCHEMA)
+
+
 def main(argv: list[str] | None = None) -> None:
-    from ingestion.settings import iceberg_catalog
+    from ingestion.settings import iceberg_catalog, load_env
 
     parser = argparse.ArgumentParser(description="Load one day of GA sessions into bronze (Iceberg).")
     parser.add_argument("--date", type=date.fromisoformat, required=True, help="e.g. 2016-11-01")
+    parser.add_argument("--source", choices=["synthetic", "bigquery"], default="synthetic")
     parser.add_argument("--source-dir", type=Path, default=Path("data/synthetic"))
     args = parser.parse_args(argv)
 
-    result = load_day(iceberg_catalog(), read_synthetic_day(args.source_dir, args.date), args.date)
+    if args.source == "bigquery":
+        raw = read_bigquery_day(load_env()["GCP_PROJECT"], args.date)
+    else:
+        raw = read_synthetic_day(args.source_dir, args.date)
+
+    result = load_day(iceberg_catalog(), raw, args.date)
     print(
         f"loaded {result.loaded_rows} rows from {result.source_table} into bronze.{SESSIONS_TABLE} "
         f"(batch {result.batch_id})"
