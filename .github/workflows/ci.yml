@@ -8,6 +8,7 @@
 #   [x] secret scan     gitleaks (whole git history)
 #   [x] stack smoke     docker compose up + scripts/smoke_test.py
 #   [x] dbt build       on a small synthetic fixture   (stack job: scripts/e2e_bronze_silver.sh)
+#   [x] Airflow DAGs    import check + one ingest day + transform (stack job)
 #   [x] Ossie           validation + converter run + drift check (semantic job)
 #   [ ] SQL/DAX parity  needs a DAX engine; checked by hand in Power BI Desktop for now
 name: CI
@@ -84,7 +85,7 @@ jobs:
   stack-smoke:
     name: Docker stack smoke test and dbt build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30  # includes building the Airflow image
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -104,6 +105,15 @@ jobs:
         env:
           PY: python
           DBT: dbt
+      - name: Airflow DAGs load without import errors
+        run: |
+          errors=$(docker compose exec -T airflow-scheduler airflow dags list-import-errors -o json 2>/dev/null | tail -1)
+          echo "$errors"
+          test "$errors" = "[]"
+      - name: Airflow ingest_ga runs one day (extract -> bronze)
+        run: docker compose exec -T airflow-scheduler airflow dags test ingest_ga 2016-11-03
+      - name: Airflow transform runs dbt silver inside the Airflow image
+        run: docker compose exec -T airflow-scheduler airflow dags test transform
       - name: Show service status and logs
         if: failure()
         run: |

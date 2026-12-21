@@ -12,13 +12,19 @@
 #   polaris        Apache Polaris, the Iceberg REST catalog for the bronze layer
 #   polaris-*      one-shot jobs: create Polaris tables, then the "bronze" catalog
 #   airflow-*      Airflow 3 (LocalExecutor): api-server (UI), scheduler,
-#                    dag-processor, triggerer, plus a one-shot init job
+#                    dag-processor, triggerer, plus a one-shot init job.
+#                    Built from airflow/Dockerfile: the official image plus
+#                    the pipeline's packages, so DAGs can run bronze and dbt.
 #
 # Every image is pinned to an exact version so a clean clone behaves the same
 # on every machine. Change versions in one place: the image: lines below.
 
 x-airflow-common: &airflow-common
-  image: apache/airflow:3.4.1-python3.12
+  # The official Airflow image plus the pipeline's packages (airflow/Dockerfile).
+  image: ga-lakehouse-airflow:3.4.1
+  build:
+    context: .
+    dockerfile: airflow/Dockerfile
   environment: &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
@@ -35,10 +41,39 @@ x-airflow-common: &airflow-common
       {"conn_type": "aws", "login": "${MINIO_ROOT_USER}", "password": "${MINIO_ROOT_PASSWORD}",
        "extra": {"endpoint_url": "http://minio:9000", "region_name": "us-east-1"}}
     AIRFLOW_CONN_DUCKLAKE_CATALOG: postgresql://${DUCKLAKE_DB_USER}:${DUCKLAKE_DB_PASSWORD}@postgres:5432/ducklake
+    # Settings for the pipeline code the DAGs run (ingestion/ and dbt/).
+    # Same names as in .env, but with the service names Docker uses inside
+    # its network (minio, polaris, postgres) instead of localhost.
+    LAKEHOUSE_HOME: /opt/lakehouse
+    MINIO_HOST: minio
+    MINIO_API_PORT: "9000"
+    S3_ENDPOINT: http://minio:9000
+    POLARIS_HOST: polaris
+    POLARIS_PORT: "8181"
+    POLARIS_URI: http://polaris:8181/api/catalog
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+    MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    POLARIS_ROOT_CLIENT_ID: ${POLARIS_ROOT_CLIENT_ID}
+    POLARIS_ROOT_CLIENT_SECRET: ${POLARIS_ROOT_CLIENT_SECRET}
+    ICEBERG_CATALOG_NAME: ${ICEBERG_CATALOG_NAME}
+    S3_BUCKET_DUCKLAKE: ${S3_BUCKET_DUCKLAKE}
+    DUCKLAKE_DB_USER: ${DUCKLAKE_DB_USER}
+    DUCKLAKE_DB_PASSWORD: ${DUCKLAKE_DB_PASSWORD}
+    # The code is mounted read-only, so dbt writes its working files elsewhere.
+    DBT_TARGET_PATH: /tmp/dbt/target
+    DBT_LOG_PATH: /tmp/dbt/logs
+    PYTHONDONTWRITEBYTECODE: "1"
   volumes:
     - ./airflow/dags:/opt/airflow/dags
     - ./airflow/plugins:/opt/airflow/plugins
     - airflow-logs:/opt/airflow/logs
+    # Pipeline code, read-only: edit it on your laptop, the next task run uses it.
+    - ./ingestion:/opt/lakehouse/ingestion:ro
+    - ./dbt:/opt/lakehouse/dbt:ro
+    # Day files the extract task writes (synthetic sample for now).
+    - pipeline-data:/opt/lakehouse/data
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
     postgres:
@@ -185,6 +220,8 @@ services:
         mkdir -p /opt/airflow/logs
         chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs
         /entrypoint airflow version
+        # Only one task at a time may write to the bronze table (guide section 7).
+        airflow pools set bronze_writer 1 "One bronze load at a time, also during backfills"
     environment:
       <<: *airflow-common-env
       _AIRFLOW_DB_MIGRATE: "true"
@@ -267,3 +304,4 @@ volumes:
   postgres-data:
   minio-data:
   airflow-logs:
+  pipeline-data:
