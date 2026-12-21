@@ -5,7 +5,7 @@
   ---------------------------------
   This model is incremental and replaces whole dates ("delete+insert" on
   session_date). Each run rebuilds every date whose bronze rows were loaded
-  after the newest load already in silver. So:
+  after the newest load already in silver (macro bronze_sessions). So:
     * a new day in bronze        -> that day is added
     * a day reloaded in bronze   -> that day is deleted and rebuilt
     * nothing new in bronze      -> nothing changes
@@ -19,45 +19,9 @@
     )
 }}
 
-with bronze as (
+with deduplicated as (
 
-    select *
-    from {{ source('bronze', 'ga_sessions') }}
-    {% if is_incremental() %}
-    where "date" in (
-        select distinct "date"
-        from {{ source('bronze', 'ga_sessions') }}
-        where _ingested_at > (
-            select coalesce(max(_bronze_ingested_at), timestamptz '1900-01-01 00:00:00+00')
-            from {{ this }}
-        )
-    )
-    {% endif %}
-
-),
-
-keyed as (
-
-    select
-        -- A session that crosses midnight appears under two dates with the same
-        -- visitId, so the date is part of the key (guide section 5.6).
-        md5(concat_ws('|', fullVisitorId, cast(visitId as varchar), strftime("date", '%Y%m%d')))
-            as session_key,
-        *
-    from bronze
-
-),
-
-deduplicated as (
-
-    -- Bronze replaces a date on each load, so duplicates should not exist.
-    -- If the same session ever arrives twice, keep the newest load.
-    select *
-    from keyed
-    qualify row_number() over (
-        partition by session_key
-        order by _ingested_at desc, _batch_id desc
-    ) = 1
+    {{ bronze_sessions() }}
 
 )
 

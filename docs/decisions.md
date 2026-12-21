@@ -147,14 +147,17 @@ written to `lake.silver`, later `lake.gold`.
   attach uses `ACCESS_DELEGATION_MODE none` and DuckDB reads the files with
   its own MinIO secret.
 
-**Incremental silver, safe to rerun.** `slv_sessions` uses `delete+insert`
-on `session_date`. Each run finds dates whose bronze rows were loaded after
+**Incremental silver, safe to rerun.** Every silver model (`slv_sessions`,
+`slv_hits`, `slv_hit_products`) uses `delete+insert` on `session_date`,
+through the shared `bronze_sessions` macro. Each run finds dates whose bronze rows were loaded after
 the newest load already in silver, deletes those dates from silver and
 inserts them again. This matches guide section 7: however many transform runs
 fire, the result is the same. `dbt build --full-refresh` rebuilds from bronze.
 
-**Unknown values.** NULL, empty text, `(not set)` and
-`not available in demo dataset` become `Unknown`. GA's own labels
+**Unknown values.** NULL, empty text, `(not set)`,
+`not available in demo dataset` and unfilled template text starting with `${`
+(seen in product categories) become `Unknown`. IDs such as `transaction_id`
+stay NULL instead. GA's own labels
 `(none)`, `(direct)` and `(not provided)` mean something, so they stay.
 
 **Trade-off.** `delete+insert` by date rewrites a whole day even if one row

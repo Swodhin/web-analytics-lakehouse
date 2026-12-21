@@ -119,7 +119,7 @@ the modelling traps from guide section 5.6 on purpose. See
 ```bash
 make sample              # synthetic daily files in data/synthetic/
 make bronze DATE=2016-11-01   # one day -> Iceberg table bronze.ga.ga_sessions
-make dbt-build           # bronze -> DuckLake table lake.silver.slv_sessions, plus tests
+make dbt-build           # bronze -> DuckLake silver tables (sessions, hits, products), plus tests
 make spike               # all of the above, with reruns, as CI runs it
 ```
 
@@ -132,12 +132,20 @@ What happens, step by step:
    `ga.load_audit` and fails if they differ from the source. Loading a day
    twice leaves the same rows.
 2. **Silver (DuckLake).** dbt-duckdb attaches the Polaris catalog read-only
-   and the DuckLake (catalog in Postgres, files in MinIO). `slv_sessions`
-   flattens, types and cleans one row per session per date. It is incremental:
-   each run rebuilds only the dates that changed in bronze, so reruns are safe.
-3. **Tests.** Unique and not-null keys, accepted device categories,
-   non-negative money, no placeholder text, and a reconciliation that silver
-   has the same sessions and revenue as bronze for every date.
+   and the DuckLake (catalog in Postgres, files in MinIO). Three silver tables
+   flatten, type and clean the data, one nesting level at a time:
+   * `slv_sessions`: one row per session per date
+   * `slv_hits`: one row per hit (page view or event), keyed by session + hit number
+   * `slv_hit_products`: one row per product per hit, with impression and click flags
+
+   All three are incremental: each run rebuilds only the dates that changed in
+   bronze, so reruns are safe. They share that logic in the
+   `bronze_sessions` macro.
+3. **Tests.** Unique and not-null keys, links between the tables (every hit
+   has a session, every product has a hit), accepted codes, non-negative
+   money, no placeholder text, no revenue on impressions, one hit per order,
+   and reconciliations that silver has the same sessions, revenue, hits and
+   products as bronze for every date.
 
 Why each choice was made: [ADR-007 and ADR-008](docs/decisions.md).
 
