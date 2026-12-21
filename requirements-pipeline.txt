@@ -16,3 +16,6 @@ pyiceberg-core==0.10.1
 # dbt-duckdb 1.12.0 supports DuckDB 1.5.x.
 dbt-core==1.12.8
 dbt-duckdb==1.12.0
+
+# Reads the real GA data from BigQuery (ingestion/bronze.py --source bigquery).
+google-cloud-bigquery==3.47.2
