@@ -45,10 +45,10 @@ models:
       - name: is_interaction
         description: True when the hit counts as something the visitor did. False for events sent in the background.
       - name: is_entrance
-        description: True on the first hit of the session (its landing page).
+        description: True on the first page view of the session (its landing page).
         data_tests: [not_null]
       - name: is_exit
-        description: True on the last hit of the session.
+        description: True on the last page view of the session (its exit page).
         data_tests: [not_null]
       - name: hostname
         description: Website address the hit happened on, such as shop.googlemerchandisestore.com.
