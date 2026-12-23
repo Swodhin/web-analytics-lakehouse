@@ -172,6 +172,29 @@ Then open http://localhost:8080. In `ingest_ga` each day turns green, one
 backfill again changes nothing. In the UI you can do the same with the
 toggles and **Trigger > Backfill**.
 
+### Load real days from BigQuery
+
+By default `ingest_ga` loads the synthetic sample. To load real data, sign in
+with `gcloud auth application-default login` and set these in `.env`:
+
+```
+GCP_PROJECT=your-project-id
+GA_SOURCE=bigquery
+GOOGLE_LOGIN_FILE=C:/Users/you/AppData/Roaming/gcloud/application_default_credentials.json
+```
+
+Then recreate the containers and backfill:
+
+```powershell
+docker compose up -d --wait --build
+docker compose exec airflow-scheduler airflow tasks list ingest_ga    # must list only load_bronze
+docker compose exec airflow-scheduler airflow backfill create --dag-id ingest_ga --from-date 2016-12-01 --to-date 2016-12-07 --reprocess-behavior completed
+```
+
+Check the task list first: a run in synthetic mode replaces real rows for that
+date with sample rows. If a run fails with `Reauthentication is needed`, sign
+in again and run `docker compose up -d --wait --force-recreate`.
+
 ## Semantic layer and Power BI (week-1 spike)
 
 All business definitions (tables, joins, metrics) live in one file,
