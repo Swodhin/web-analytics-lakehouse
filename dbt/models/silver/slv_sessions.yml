@@ -18,7 +18,10 @@ models:
         description: Visitor ID. Kept as text, never a number.
         data_tests: [not_null]
       - name: visit_id
+        description: Visit ID from Google Analytics. Only unique within one visitor, so session_key is the key to use.
         data_tests: [not_null]
+      - name: visit_number
+        description: Which visit this is for the visitor. 1 is their first, 2 their second, and so on.
       - name: visit_start_at
         description: Session start, from visitStartTime (epoch seconds, UTC).
         data_tests: [not_null]
@@ -26,25 +29,70 @@ models:
         description: True where totals.visits = 1. The Sessions metric counts only these rows.
         data_tests: [not_null]
       - name: is_bounce
+        description: True when Google Analytics marked the visit as a bounce, meaning the visitor left without doing anything more.
         data_tests: [not_null]
+      - name: is_new_visit
+        description: True when this is the visitor's first visit.
+      - name: hits
+        description: Number of hits (page views, events and so on) in the visit. 0 if none.
       - name: pageviews
+        description: Number of pages viewed in the visit. 0 if none.
         data_tests: [not_null, non_negative]
+      - name: time_on_site_seconds
+        description: Length of the visit in seconds. 0 where the source had none, as in a visit with one page view.
       - name: transactions
+        description: Number of orders in the visit. 0 if none.
         data_tests: [not_null, non_negative]
       - name: revenue_usd
         description: totals.totalTransactionRevenue / 1,000,000, in USD. 0 when the session bought nothing.
         data_tests: [not_null, non_negative]
+      - name: session_quality
+        description: Google's estimate of how close the visit was to a purchase, from 1 (far) to 100 (close). 0 or NULL means it was not calculated.
       - name: channel_grouping
+        description: Marketing channel that brought the visit, such as Organic Search, Direct or Referral.
         data_tests: [not_null]
+      - name: traffic_source
+        description: Where the visit came from, such as google, (direct) or the name of another website.
+      - name: traffic_medium
+        description: Type of traffic, such as organic (unpaid search), cpc (paid ad) or referral (link on another site). (none) means a direct visit.
+      - name: campaign
+        description: Marketing campaign that brought the visit. 'Unknown' where the source had none.
+      - name: keyword
+        description: Search term that led to the visit. Often '(not provided)' because search engines hide it. 'Unknown' where the source had none.
+      - name: ad_content
+        description: Label of the ad that was clicked. 'Unknown' where the source had none.
+      - name: referral_path
+        description: Path of the page on the other website that linked to the shop. 'Unknown' where the source had none.
+      - name: is_true_direct
+        description: True when the visitor came directly, for example by typing the address. Also true when a visit has the same campaign details as the visitor's visit before it.
       - name: device_category
+        description: "Type of device: desktop, mobile or tablet."
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ['desktop', 'mobile', 'tablet', 'Unknown']
+      - name: browser
+        description: Browser used, such as Chrome or Safari.
+      - name: operating_system
+        description: Operating system of the device, such as Windows, Android or iOS.
+      - name: is_mobile
+        description: True when the source marked the device as mobile. Use device_category to tell phones from tablets.
+      - name: continent
+        description: Continent the visit came from, based on the IP address.
+      - name: sub_continent
+        description: Part of the continent, such as Northern America or Southern Asia.
       - name: country
         description: Country, or 'Unknown' where the source had NULL or a placeholder.
         data_tests: [not_null]
+      - name: region
+        description: State or region, such as California. 'Unknown' where the source had none, which is common.
+      - name: metro
+        description: Metropolitan area (a US TV market area), such as New York NY. 'Unknown' where the source had none, which is common.
+      - name: city
+        description: City, based on the IP address. 'Unknown' where the source had none, which is common.
+      - name: _source_table
+        description: Name of the source table this row was loaded from.
       - name: _bronze_batch_id
         description: The bronze load (batch) these rows came from.
         data_tests: [not_null]

@@ -20,25 +20,40 @@ models:
                 to: ref('slv_hits')
                 field: hit_key
       - name: session_key
+        description: The visit this product row belongs to. Joins to slv_sessions.
         data_tests: [not_null]
       - name: session_date
+        description: Date of the visit in the shop's time zone (US Pacific). Same as in slv_sessions.
         data_tests: [not_null]
+      - name: hit_number
+        description: Order of the hit in the visit, from 1. Same as in slv_hits.
       - name: product_index
         description: Position of the product in the hit's product list, from 1.
         data_tests: [not_null]
+      - name: hit_type
+        description: Kind of hit, such as PAGE or EVENT. Same as in slv_hits.
       - name: ecommerce_action_type
         description: The ecommerce step of the hit (same codes as slv_hits).
         data_tests: [not_null]
       - name: product_sku
+        description: Product code (stock keeping unit) that identifies the product.
         data_tests: [not_null]
       - name: product_name
+        description: Name of the product, as the shop showed it.
         data_tests: [not_null]
       - name: product_category
         description: Category path, or 'Unknown' where the source had a placeholder.
         data_tests: [not_null]
+      - name: product_brand
+        description: Brand of the product. 'Unknown' where the source had none.
+      - name: product_variant
+        description: Version of the product, such as its size or colour. 'Unknown' where the source had none.
+      - name: product_list_name
+        description: Name of the list the product was shown or clicked in, such as Category or Search Results. 'Unknown' where the source had none.
       - name: product_list_position
         description: Position in the product list as the source reported it. Often NULL.
       - name: product_price_usd
+        description: Price of one unit in USD. Price times quantity does not equal product_revenue_usd exactly.
         data_tests: [non_negative]
       - name: product_quantity
         description: Units. 0 where the source had none (views, impressions).
@@ -50,8 +65,13 @@ models:
         description: True when the product was only shown in a list. Not a view or a sale.
         data_tests: [not_null]
       - name: is_click
+        description: True when the visitor clicked the product in a list.
         data_tests: [not_null]
+      - name: _source_table
+        description: Name of the source table this row was loaded from.
       - name: _bronze_batch_id
+        description: The bronze load (batch) this row came from.
         data_tests: [not_null]
       - name: _bronze_ingested_at
+        description: When that bronze load ran. Used to find dates to rebuild.
         data_tests: [not_null]

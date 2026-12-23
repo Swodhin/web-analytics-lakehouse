@@ -20,11 +20,13 @@ models:
                 to: ref('slv_sessions')
                 field: session_key
       - name: session_date
+        description: Date of the visit in the shop's time zone (US Pacific). Same as in slv_sessions.
         data_tests: [not_null]
       - name: hit_number
         description: Order of the hit in the session, from 1.
         data_tests: [not_null]
       - name: hit_type
+        description: Kind of hit. PAGE is a page view and EVENT is an action on a page, such as a click.
         data_tests:
           - not_null
           - accepted_values:
@@ -36,14 +38,27 @@ models:
       - name: hit_at
         description: When the hit happened (session start + hit_time_ms), UTC.
         data_tests: [not_null]
+      - name: hit_hour
+        description: Hour of the hit, 0 to 23, in the shop's time zone (US Pacific). hit_at is in UTC, so its hour differs.
+      - name: hit_minute
+        description: Minute of the hit, 0 to 59.
+      - name: is_interaction
+        description: True when the hit counts as something the visitor did. False for events sent in the background.
       - name: is_entrance
-        description: True on the first hit of the session (its landing page).
+        description: True on the first page view of the session (its landing page).
         data_tests: [not_null]
       - name: is_exit
-        description: True on the last hit of the session.
+        description: True on the last page view of the session (its exit page).
         data_tests: [not_null]
+      - name: hostname
+        description: Website address the hit happened on, such as shop.googlemerchandisestore.com.
       - name: page_path
+        description: Address of the page after the hostname, such as /home.
         data_tests: [not_null]
+      - name: page_path_level1
+        description: First part of page_path. Groups pages by section of the site.
+      - name: page_title
+        description: Title of the page, as shown on the browser tab. 'Unknown' where the source had none.
       - name: ecommerce_action_type
         description: "Ecommerce step as a code: 0 none, 1 list click, 2 product view, 3 add to cart, 4 remove from cart, 5 checkout, 6 purchase, 7 refund, 8 checkout option."
         data_tests:
@@ -51,19 +66,28 @@ models:
           - accepted_values:
               arguments:
                 values: ['0', '1', '2', '3', '4', '5', '6', '7', '8']
+      - name: ecommerce_action_step
+        description: Checkout step number, where the hit gives one. It matters only for checkout hits.
       - name: transaction_id
         description: Order ID, NULL when the hit is not a purchase. Not unique. It repeats when the confirmation page is recorded twice, and one visit can buy twice under the same ID. To count orders, count the hits that also have revenue.
       - name: transaction_revenue_usd
         description: Order revenue in USD, as the source reports it. NULL when the hit is not an order, and on repeated confirmation hits. It is not items + tax + shipping (checked on 1 to 7 Dec 2016).
         data_tests: [non_negative]
       - name: transaction_tax_usd
+        description: Tax on the order in USD. NULL where the source had none.
         data_tests: [non_negative]
       - name: transaction_shipping_usd
+        description: Shipping cost of the order in USD. NULL where the source had none.
         data_tests: [non_negative]
+      - name: currency_code
+        description: Local currency code of the order, such as USD. 'Unknown' where the source had none.
       - name: product_count
         description: How many products the hit carried (rows in slv_hit_products).
         data_tests: [not_null, non_negative]
+      - name: _source_table
+        description: Name of the source table this row was loaded from.
       - name: _bronze_batch_id
+        description: The bronze load (batch) this row came from.
         data_tests: [not_null]
       - name: _bronze_ingested_at
         description: When the bronze load ran. Used to find dates to rebuild.
