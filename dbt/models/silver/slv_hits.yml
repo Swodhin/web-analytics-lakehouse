@@ -52,9 +52,9 @@ models:
               arguments:
                 values: ['0', '1', '2', '3', '4', '5', '6', '7', '8']
       - name: transaction_id
-        description: Order ID. Only set on the hit that completed an order, otherwise NULL.
+        description: Order ID, NULL when the hit is not a purchase. Not unique. It repeats when the confirmation page is recorded twice, and one visit can buy twice under the same ID. To count orders, count the hits that also have revenue.
       - name: transaction_revenue_usd
-        description: Order revenue in USD (includes tax and shipping). NULL when the hit is not an order.
+        description: Order revenue in USD, as the source reports it. NULL when the hit is not an order, and on repeated confirmation hits. It is not items + tax + shipping (checked on 1 to 7 Dec 2016).
         data_tests: [non_negative]
       - name: transaction_tax_usd
         data_tests: [non_negative]
