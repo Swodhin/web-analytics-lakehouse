@@ -65,6 +65,10 @@ x-airflow-common: &airflow-common
     DBT_TARGET_PATH: /tmp/dbt/target
     DBT_LOG_PATH: /tmp/dbt/logs
     PYTHONDONTWRITEBYTECODE: "1"
+    # Real data source: BigQuery, read with your own Google login (see volumes).
+    GA_SOURCE: ${GA_SOURCE:-synthetic}
+    GCP_PROJECT: ${GCP_PROJECT:-}
+    GOOGLE_APPLICATION_CREDENTIALS: /opt/lakehouse/gcp-login.json
   volumes:
     - ./airflow/dags:/opt/airflow/dags
     - ./airflow/plugins:/opt/airflow/plugins
@@ -74,6 +78,8 @@ x-airflow-common: &airflow-common
     - ./dbt:/opt/lakehouse/dbt:ro
     # Day files the extract task writes (synthetic sample for now).
     - pipeline-data:/opt/lakehouse/data
+    # Your Google login file, read-only. Without one, an empty file is used.
+    - ${GOOGLE_LOGIN_FILE:-/dev/null}:/opt/lakehouse/gcp-login.json:ro
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
     postgres:

@@ -241,6 +241,10 @@ runs, and each gives the same result.
 **Trade-offs.** The image takes a few minutes to build the first time.
 Settings inside containers use Docker service names (`minio`, `polaris`,
 `postgres`), so `dbt/profiles.yml` now reads the hosts from `MINIO_HOST`,
-`POLARIS_HOST` and `POSTGRES_HOST`, which default to `localhost`. The extract
-step writes the synthetic sample for now; the BigQuery export replaces it.
+`POLARIS_HOST` and `POSTGRES_HOST`, which default to `localhost`. `GA_SOURCE` picks where `ingest_ga` reads from. The default, `synthetic`, keeps
+a clean clone and CI working without Google access. With `bigquery`,
+`load_bronze` reads the day directly and there is no extract task. The
+containers use the developer's own Google login file, mounted read-only. That
+login expires, and `ingest_ga` then fails until someone signs in again, so
+unattended runs would need a service account.
 The failure callback only logs; alerts come later.

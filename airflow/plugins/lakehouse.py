@@ -12,6 +12,7 @@ Airflow puts this plugins folder on the Python path, so DAGs can
 from __future__ import annotations
 
 import logging
+import os
 from datetime import timedelta
 
 from airflow.sdk import Asset
@@ -21,6 +22,9 @@ LAKEHOUSE_HOME = "/opt/lakehouse"
 PYTHON = "/opt/lakehouse-venv/bin/python"
 DBT = "/opt/lakehouse-venv/bin/dbt"
 DATA_DIR = f"{LAKEHOUSE_HOME}/data/synthetic"
+
+# Where ingest_ga reads from: "synthetic" (default) or "bigquery". Set in .env.
+GA_SOURCE = os.environ.get("GA_SOURCE", "synthetic")
 
 # Assets: Airflow's "this table changed" signals. ingest_ga updates BRONZE
 # after each day it loads, and that starts the transform DAG.
