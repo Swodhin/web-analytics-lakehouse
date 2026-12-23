@@ -5,7 +5,7 @@ to BigQuery itself, so a mistake made while loading bronze is caught too. It
 only reads: nothing in BigQuery, bronze or silver changes.
 
     1. relationships  every session, hit and product row, compared one by one
-    2. orders         does each order count once (design choice 5)?
+    2. orders         does each order count once?
     3. revenue        session, order and product revenue in dollars
 
 Each check prints PASS or FAIL. Lines marked INFO describe the data and cannot
@@ -75,19 +75,15 @@ create temp view s_products_per_hit as
     select hit_key, count(*) as products, count(*) filter (is_impression) as impressions,
            sum(product_quantity) as quantity, sum(product_revenue_usd) as revenue_usd
     from s_products group by hit_key;
--- Design choice 5: one row per order per visit, the hit that has the revenue.
+-- An order is a purchase hit that has revenue. The order ID alone is not enough:
+-- it repeats on a second confirmation hit, and a visit can buy twice under one ID.
 create temp view s_orders as
-    select * from s_hits where transaction_id is not null
-    qualify row_number() over (
-        partition by session_key, transaction_id
-        order by coalesce(transaction_revenue_usd, 0) desc, hit_number
-    ) = 1;
--- The same orders worked out from the source alone, in micros.
+    select * from s_hits where transaction_id is not null and transaction_revenue_usd is not null;
+-- Order IDs in the source, to see how often one repeats. Money in micros.
 create temp view src_orders as
     select session_date, visitor, visit_id, order_id, count(*) as hits,
            count(*) filter (revenue > 0) as hits_with_revenue,
-           count(distinct revenue) as different_revenues,
-           max(revenue) as revenue, max(tax) as tax, max(shipping) as shipping
+           sum(revenue) as revenue
     from src_hits where nullif(trim(order_id), '') is not null
     group by all;
 """
@@ -168,22 +164,8 @@ CHECKS = [
     ),
     (
         "orders",
-        "hits that share an order ID never carry different revenue",
-        "select * from src_orders where different_revenues > 1",
-    ),
-    (
-        "orders",
         "every order has a hit with revenue",
         "select * from src_orders where hits_with_revenue = 0",
-    ),
-    (
-        "orders",
-        "orders after deduplication match BigQuery's orders one by one",
-        f"""select b.*, s.transaction_id, s.transaction_revenue_usd
-            from src_orders as b full join s_orders as s on {SAME_SESSION}
-                 and s.transaction_id = trim(b.order_id)
-            where b.visitor is null or s.session_key is null
-               or s.transaction_revenue_usd is distinct from round(b.revenue / 1e6, 2)""",
     ),
     (
         "orders",
@@ -194,10 +176,11 @@ CHECKS = [
     ),
     (
         "revenue",
-        "each session's orders add up to its revenue",
+        "a session with one order has the revenue of that order",
         """select s.session_date, s.full_visitor_id, s.visit_id, s.revenue_usd,
                   coalesce(sum(o.transaction_revenue_usd), 0) as orders_usd
            from s_sessions as s left join s_orders as o using (session_key)
+           where s.transactions <= 1
            group by all having s.revenue_usd <> coalesce(sum(o.transaction_revenue_usd), 0)""",
     ),
 ]
@@ -236,13 +219,21 @@ INFO = [
            from src_hits where action = '6' or order_id is not null group by all order by all""",
     ),
     (
-        "order revenue, added up before and after deduplication, next to session revenue",
+        "order revenue next to session revenue",
         """select (select sum(revenue_usd) from s_sessions) as session_revenue,
-                  (select sum(transaction_revenue_usd) from s_hits) as all_order_hits,
-                  (select sum(transaction_revenue_usd) from s_orders) as one_hit_per_order,
+                  (select sum(transaction_revenue_usd) from s_orders) as order_revenue,
                   (select count(*) from s_hits where transaction_id is not null) as order_hits,
                   (select count(*) from s_orders) as orders,
                   (select sum(product_revenue_usd) from s_products) as product_revenue""",
+    ),
+    (
+        "sessions with several orders: the orders can add up to more than the session",
+        """select s.session_date, s.visit_id, s.transactions, s.revenue_usd as session_revenue,
+                  sum(o.transaction_revenue_usd) as orders_added_up,
+                  sum(o.transaction_revenue_usd) - s.revenue_usd as difference
+           from s_sessions as s join s_orders as o using (session_key)
+           where s.transactions > 1
+           group by s.session_date, s.visit_id, s.transactions, s.revenue_usd order by 1, 2""",
     ),
     (
         "sessions that continue after midnight (same visitor and visit ID on two dates)",
@@ -251,21 +242,21 @@ INFO = [
                  from src_sessions group by all having count(distinct session_date) > 1)""",
     ),
     (
-        "product revenue per order: does it include tax and shipping?",
+        "order revenue and product revenue: what do they include?",
         """with sold as (
-               select session_date, visitor, visit_id, trim(order_id) as order_id, count(*) as products,
+               select session_date, visitor, visit_id, hit_number, count(*) as products,
                       sum(revenue) as product_revenue, sum(price * quantity) as items
                from src_sold where revenue is not null group by all)
-           select products > 1 as several_products, count(*) as orders,
-                  count(*) filter (abs(product_revenue - revenue) < 10000) as equals_order_total,
-                  count(*) filter (abs(product_revenue - items) < 10000) as equals_price_x_quantity,
+           select sold.products > 1 as several_products, count(*) as orders,
+                  count(*) filter (abs(sold.product_revenue - revenue) < 10000) as equals_order_total,
+                  count(*) filter (abs(sold.product_revenue - items) < 10000) as equals_price_x_quantity,
                   count(*) filter (abs(revenue - items - coalesce(tax, 0) - coalesce(shipping, 0)) < 10000)
                       as total_is_items_tax_shipping,
                   round(sum(revenue) / 1e6, 2) as order_total,
-                  round(sum(product_revenue) / 1e6, 2) as product_revenue,
+                  round(sum(sold.product_revenue) / 1e6, 2) as product_revenue,
                   round(sum(items) / 1e6, 2) as price_x_quantity,
                   round(sum(coalesce(tax, 0) + coalesce(shipping, 0)) / 1e6, 2) as tax_and_shipping
-           from src_orders join sold using (session_date, visitor, visit_id, order_id)
+           from src_hits join sold using (session_date, visitor, visit_id, hit_number)
            group by 1 order by 1""",
     ),
     (
@@ -276,7 +267,7 @@ INFO = [
                       count(*) over o as n, sum(quantity) over o as order_quantity,
                       sum(price * quantity) over o as order_items
                from src_sold where revenue is not null
-               window o as (partition by session_date, visitor, visit_id, order_id))
+               window o as (partition by session_date, visitor, visit_id, hit_number))
            select count(*) as product_rows,
                   count(*) filter (abs(extra - order_extra / n) < 10000) as same_for_each_product,
                   count(*) filter (abs(extra - order_extra * quantity / order_quantity) < 10000)
@@ -291,7 +282,7 @@ INFO = [
         """select visit_id, hit_number, order_id, product_index as i, sku, price / 1e6 as price, quantity,
                   revenue / 1e6 as revenue, (revenue - price * quantity) / 1e6 as extra
            from src_sold where revenue is not null
-           qualify count(*) over (partition by visitor, visit_id, order_id) between 2 and 4
+           qualify count(*) over (partition by visitor, visit_id, hit_number) between 2 and 4
            order by visit_id, hit_number, i limit 12""",
     ),
     (
