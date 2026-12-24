@@ -69,9 +69,9 @@ models:
       - name: ecommerce_action_step
         description: Checkout step number, where the hit gives one. It matters only for checkout hits.
       - name: transaction_id
-        description: Order ID, NULL when the hit is not a purchase. Not unique. It repeats when the confirmation page is recorded twice, and one visit can buy twice under the same ID. To count orders, count the hits that also have revenue.
+        description: Order ID, NULL when the hit is not a purchase. One ID in a session is one order. It can be on several hits, because the confirmation page is often recorded twice and one order can contain several purchases. To count orders, count the different IDs in each session.
       - name: transaction_revenue_usd
-        description: Order revenue in USD, as the source reports it. NULL when the hit is not an order, and on repeated confirmation hits. It is not items + tax + shipping (checked on 1 to 7 Dec 2016).
+        description: Revenue of this purchase in USD, as the source reports it. NULL when the hit is not a purchase, and on repeated confirmation hits. An order's revenue is the sum over its hits. It is not items + tax + shipping (checked on 1 to 7 Dec 2016).
         data_tests: [non_negative]
       - name: transaction_tax_usd
         description: Tax on the order in USD. NULL where the source had none.

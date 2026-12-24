@@ -41,7 +41,7 @@ models:
       - name: time_on_site_seconds
         description: Length of the visit in seconds. 0 where the source had none, as in a visit with one page view.
       - name: transactions
-        description: Number of orders in the visit. 0 if none.
+        description: Number of purchases in the visit, as Google counts them (totals.transactions). 0 if none. One order can contain several purchases, so this can be higher than the number of orders.
         data_tests: [not_null, non_negative]
       - name: revenue_usd
         description: totals.totalTransactionRevenue / 1,000,000, in USD. 0 when the session bought nothing.

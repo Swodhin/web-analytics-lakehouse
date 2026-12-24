@@ -72,8 +72,9 @@ select
                                                         as ecommerce_action_type,
     hit.eCommerceAction.step                            as ecommerce_action_step,
 
-    -- transaction: filled only on purchase hits. The ID can repeat; the hit that
-    -- also has revenue is the order.
+    -- transaction: filled only on purchase hits. One ID in a session is
+    -- one order. It can be on several hits: a repeated confirmation page (no
+    -- revenue), or several purchases in the same order.
     -- An ID is not a label, so a missing one stays NULL (not 'Unknown').
     nullif(trim(hit.transaction.transactionId), '')     as transaction_id,
     {{ micros_to_usd('hit.transaction.transactionRevenue') }}
