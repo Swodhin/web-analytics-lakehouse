@@ -143,7 +143,7 @@ What happens, step by step:
    `bronze_sessions` macro.
 3. **Tests.** Unique and not-null keys, links between the tables (every hit
    has a session, every product has a hit), accepted codes, non-negative
-   money, no placeholder text, no revenue on impressions, one hit per order,
+   money, no placeholder text, no revenue on impressions, purchases match each session's total,
    and reconciliations that silver has the same sessions, revenue, hits and
    products as bronze for every date.
 
