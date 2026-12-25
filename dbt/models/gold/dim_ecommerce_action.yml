@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: dim_ecommerce_action
+    description: "The nine ecommerce action codes of Google Analytics and their names."
+    columns:
+      - name: ecommerce_action_key
+        description: "md5 of the code."
+        data_tests: [unique, not_null]
+      - name: action_type
+        description: "The code as text, 0 to 8."
+        data_tests: [unique, not_null]
+      - name: action_name
+        description: "What the code means, such as Add to cart."
+        data_tests: [unique, not_null]

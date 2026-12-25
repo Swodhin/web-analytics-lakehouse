@@ -100,7 +100,7 @@ jobs:
           docker compose up -d --wait
       - name: Smoke test
         run: python scripts/smoke_test.py
-      - name: Bronze to silver to serving end to end (Iceberg -> dbt -> DuckLake -> Postgres, with reruns)
+      - name: Bronze to silver and gold to serving end to end (Iceberg -> dbt -> DuckLake -> Postgres, with reruns)
         run: bash scripts/e2e_bronze_silver.sh
         env:
           PY: python
@@ -112,7 +112,7 @@ jobs:
           test "$errors" = "[]"
       - name: Airflow ingest_ga runs one day (extract -> bronze)
         run: docker compose exec -T airflow-scheduler airflow dags test ingest_ga 2016-11-03
-      - name: Airflow transform runs dbt silver inside the Airflow image
+      - name: Airflow transform runs dbt silver and gold inside the Airflow image
         run: docker compose exec -T airflow-scheduler airflow dags test transform
       - name: Show service status and logs
         if: failure()

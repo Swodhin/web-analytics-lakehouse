@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: fct_sessions
+    description: "One row per visit per date. Total revenue always comes from this table. Loads by date: each run replaces only the dates that changed in silver."
+    columns:
+      - name: session_key
+        description: "The visit. Same key as in slv_sessions."
+        data_tests: [unique, not_null]
+      - name: session_date
+        description: "Date of the visit in the shop's time zone (US Pacific). Joins to dim_date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: visitor_key
+        description: "The visitor. Joins to dim_visitor."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_visitor')
+                field: visitor_key
+      - name: channel_key
+        description: "The marketing channel of the visit. Joins to dim_channel."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: "The device of the visit. Joins to dim_device."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: "The place the visit came from. Joins to dim_geography."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: landing_page_key
+        description: "The first page of the visit. Joins to dim_page. Points to the 'Unknown' page when the visit has no page view."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_page')
+                field: page_key
+      - name: visit_number
+        description: "Which visit this is for the visitor. 1 is their first."
+      - name: visit_start_at
+        description: "When the visit started, in UTC. Use session_date for daily reports."
+        data_tests: [not_null]
+      - name: is_counted_session
+        description: "True where Google Analytics counts the visit (totals.visits = 1). Sessions counts only these rows."
+        data_tests: [not_null]
+      - name: is_bounce
+        description: "True when the visitor left without doing anything more."
+        data_tests: [not_null]
+      - name: is_new_visit
+        description: "True when this is the visitor's first visit."
+        data_tests: [not_null]
+      - name: reached_product_view
+        description: "True when the visit has a product detail view."
+        data_tests: [not_null]
+      - name: reached_cart
+        description: "True when the visit has an add to cart."
+        data_tests: [not_null]
+      - name: reached_checkout
+        description: "True when the visit has a checkout step."
+        data_tests: [not_null]
+      - name: reached_purchase
+        description: "True when the visit has at least one transaction."
+        data_tests: [not_null]
+      - name: hits
+        description: "Number of hits in the visit."
+        data_tests: [not_null, non_negative]
+      - name: pageviews
+        description: "Number of pages viewed in the visit."
+        data_tests: [not_null, non_negative]
+      - name: time_on_site_seconds
+        description: "Length of the visit in seconds. 0 where the source had none."
+        data_tests: [not_null, non_negative]
+      - name: transactions
+        description: "Google's count of purchases in the visit. One order can have several, so this is not the number of orders."
+        data_tests: [not_null, non_negative]
+      - name: revenue_usd
+        description: "Revenue of the visit in USD. 0 when nothing was bought."
+        data_tests: [not_null, non_negative]
+      - name: _bronze_batch_id
+        description: "The bronze load (batch) this row came from."
+        data_tests: [not_null]
+      - name: _bronze_ingested_at
+        description: "When that bronze load ran. Used to find dates to rebuild."
+        data_tests: [not_null]

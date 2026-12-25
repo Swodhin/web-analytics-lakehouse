@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: dim_device
+    description: "One row per mix of device category, browser and operating system."
+    columns:
+      - name: device_key
+        description: "md5 of device category, browser and operating system."
+        data_tests: [unique, not_null]
+      - name: device_category
+        description: "Type of device: desktop, mobile or tablet."
+        data_tests: [not_null]
+      - name: browser
+        description: "Browser, such as Chrome or Safari."
+        data_tests: [not_null]
+      - name: operating_system
+        description: "Operating system, such as Windows, Android or iOS."
+        data_tests: [not_null]
+      - name: is_mobile
+        description: "True when the source marked this kind of device as mobile. Tablets are included."
+        data_tests: [not_null]

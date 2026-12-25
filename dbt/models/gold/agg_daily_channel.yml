@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: agg_daily_channel
+    description: "One row per date, channel grouping and device category. Counts and sums only, so rates are worked out from them later."
+    columns:
+      - name: session_date
+        description: "Date of the visit in the shop's time zone (US Pacific). Joins to dim_date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: channel_grouping
+        description: "Marketing channel, such as Organic Search, Direct or Referral."
+        data_tests: [not_null]
+      - name: device_category
+        description: "Type of device: desktop, mobile or tablet."
+        data_tests: [not_null]
+      - name: sessions
+        description: "Number of sessions, as Google Analytics counts them."
+        data_tests: [not_null, non_negative]
+      - name: bounced_sessions
+        description: "Sessions that were a bounce. Divide by sessions for the bounce rate."
+        data_tests: [not_null, non_negative]
+      - name: sessions_with_transaction
+        description: "Sessions with at least one transaction. Divide by sessions for the conversion rate."
+        data_tests: [not_null, non_negative]
+      - name: pageviews
+        description: "Pages viewed."
+        data_tests: [not_null, non_negative]
+      - name: transactions
+        description: "Google's count of purchases."
+        data_tests: [not_null, non_negative]
+      - name: revenue_usd
+        description: "Session revenue in USD."
+        data_tests: [not_null, non_negative]

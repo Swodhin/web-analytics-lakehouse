@@ -119,7 +119,7 @@ the modelling traps from guide section 5.6 on purpose. See
 ```bash
 make sample              # synthetic daily files in data/synthetic/
 make bronze DATE=2016-11-01   # one day -> Iceberg table bronze.ga.ga_sessions
-make dbt-build           # bronze -> DuckLake silver tables (sessions, hits, products), plus tests
+make dbt-build           # bronze -> DuckLake silver and gold tables, plus tests
 make spike               # all of the above, with reruns, as CI runs it
 ```
 
@@ -149,6 +149,34 @@ What happens, step by step:
 
 Why each choice was made: [ADR-007 and ADR-008](docs/decisions.md).
 
+## Gold: the tables reports use
+
+Gold is a star schema built from silver, in `dbt/models/gold/`. Every table and
+column is described in the `.yml` file next to its model.
+
+| Kind | Tables |
+|---|---|
+| 8 dimensions (what you filter by) | `dim_date`, `dim_visitor`, `dim_channel`, `dim_device`, `dim_geography`, `dim_page`, `dim_product`, `dim_ecommerce_action` |
+| 4 facts (what happened) | `fct_sessions` (one visit), `fct_hits` (one hit), `fct_product_events` (one product in one hit), `fct_transactions` (one order) |
+| 3 daily summaries | `agg_daily_channel`, `agg_funnel_daily`, `agg_product_daily` |
+
+Total revenue always comes from `fct_sessions`. The facts load by date, and the
+other tables are small and rebuilt on each run.
+
+**Gold stops at a date.** `gold_end_date` in `dbt/dbt_project.yml` is the last
+day gold is built for, now 7 December 2016. To add more days, move that date and
+run gold again. It adds the missing days by itself.
+
+To build only gold by hand, and to compare it with BigQuery (PowerShell):
+
+```powershell
+Get-Content .env | Where-Object { $_ -match '^[^#].*=' } | ForEach-Object { $n, $v = $_ -split '=', 2; Set-Item "env:$n" $v }
+cd dbt; ..\.venv\Scripts\dbt.exe build --profiles-dir . --select gold; cd ..
+.\.venv\Scripts\python.exe -m ingestion.validate_gold --start 2016-12-01 --end 2016-12-07
+```
+
+Why each choice was made: [ADR-011](docs/decisions.md).
+
 ## Airflow: run the pipeline day by day
 
 Two DAGs, both paused when Airflow starts ([ADR-010](docs/decisions.md)):
@@ -156,7 +184,7 @@ Two DAGs, both paused when Airflow starts ([ADR-010](docs/decisions.md)):
 | DAG | Starts | Does |
 |---|---|---|
 | `ingest_ga` | one run per day of data (Nov 2016 to Feb 2017) | `extract` writes that day's file, `load_bronze` replaces that date in bronze and checks the counts |
-| `transform` | each time `ingest_ga` loads a day (the `bronze_ga_sessions` asset) | `dbt build --select silver`: builds every day bronze has that silver does not, then runs the tests |
+| `transform` | each time `ingest_ga` loads a day (the `bronze_ga_sessions` asset) | builds silver, then gold, and runs their tests. Silver builds every day bronze has that silver does not. Gold does the same from silver, up to `gold_end_date` |
 
 Try it with one week of the sample (PowerShell or any shell, from the repo folder):
 
@@ -227,7 +255,7 @@ How to open it in Power BI Desktop, with PowerShell commands:
 | Unit tests (pytest) | active |
 | Secret scan (gitleaks, full history) | active |
 | Docker stack smoke test (clean clone, `compose up`, `smoke_test.py`) | active |
-| dbt build on a small fixture (`scripts/e2e_bronze_silver.sh`, in the Docker job) | active |
+| dbt build of silver and gold on a small fixture (`scripts/e2e_bronze_silver.sh`, in the Docker job) | active |
 | Ossie validation, converter run and drift check (`semantic` job) | active |
 | SQL and DAX parity | by hand in Power BI Desktop for now (CI has no DAX engine) |
 
@@ -241,7 +269,7 @@ docker/                   init scripts for Postgres and Polaris
 airflow/                  Airflow image (Dockerfile), DAGs (thin) and shared DAG settings (plugins/lakehouse.py)
 requirements-pipeline.txt packages the pipeline runs with (laptop, CI and the Airflow image)
 ingestion/                source -> bronze code (bronze.py), and the synthetic generator
-dbt/                      dbt project: silver (and later gold) models in DuckLake, with tests
+dbt/                      dbt project: silver and gold models in DuckLake, with tests
 scripts/smoke_test.py     end-to-end check of the stack
 scripts/e2e_bronze_silver.sh  week-1 spike: sample -> bronze -> silver -> serving, with reruns
 semantic/                 Ossie model (the only place metrics are defined) and its build scripts
@@ -250,7 +278,7 @@ docs/decisions.md         decision log (why we chose what we chose)
 .github/workflows/ci.yml  CI
 ```
 
-Coming next: gold models, the publish and maintenance DAGs, `agent/`, `web/`.
+Coming next: the publish and maintenance DAGs, `agent/`, `web/`.
 
 ## Corrections to AI-assisted suggestions
 

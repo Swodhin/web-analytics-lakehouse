@@ -10,6 +10,12 @@ macro-paths: ["macros"]
 test-paths: ["tests"]
 clean-targets: ["target", "dbt_packages"]
 
+vars:
+  # The last date gold is built for. Silver already holds all of December 2016,
+  # but gold stops here until this week is approved. To build more days, move
+  # this date and run gold again. null means every date in silver.
+  gold_end_date: "2016-12-07"
+
 models:
   ga_lakehouse:
     # Every model is written to the DuckLake attached as "lake" (see profiles.yml).
@@ -18,6 +24,11 @@ models:
       +schema: silver
       +materialized: incremental
       +on_schema_change: fail
+    gold:
+      # Dimensions and daily summaries are small, so each run rebuilds them.
+      # The four facts load by date instead (see the config in each fct_ file).
+      +schema: gold
+      +materialized: table
 
 data_tests:
   ga_lakehouse:

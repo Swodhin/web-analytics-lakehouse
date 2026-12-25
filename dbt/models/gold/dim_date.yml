@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "One row per calendar day, from the first to the last date in gold."
+    columns:
+      - name: date_day
+        description: "The day. This is the key."
+        data_tests: [unique, not_null]
+      - name: day_of_month
+        description: "Day of the month, 1 to 31."
+      - name: day_of_week
+        description: "Day of the week as a number. 1 is Monday and 7 is Sunday."
+      - name: day_name
+        description: "Name of the day, such as Monday."
+      - name: iso_year
+        description: "Year the ISO week belongs to. It can differ from year around 1 January, so use it together with iso_week."
+      - name: iso_week
+        description: "ISO week number, 1 to 53. Weeks start on Monday."
+      - name: month_number
+        description: "Month, 1 to 12."
+      - name: month_name
+        description: "Name of the month, such as December."
+      - name: year_month
+        description: "Year and month as text, such as 2016-12."
+      - name: quarter
+        description: "Quarter of the year, 1 to 4."
+      - name: year
+        description: "Calendar year."
+      - name: is_weekend
+        description: "True on Saturday and Sunday."
+        data_tests: [not_null]

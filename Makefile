@@ -44,7 +44,7 @@ DATE ?= 2016-11-01
 bronze: ## Load one day of the sample into the Iceberg bronze table (DATE=2016-11-01)
 	$(BIN)/python -m ingestion.bronze --date $(DATE)
 
-dbt-build: ## Build and test the dbt models (silver in DuckLake), reading passwords from .env
+dbt-build: ## Build and test the dbt models (silver and gold in DuckLake), reading passwords from .env
 	set -a && . ./.env && set +a && cd dbt && ../$(BIN)/dbt build --profiles-dir .
 
 spike: ## Spike end to end: sample -> bronze (Iceberg) -> silver (DuckLake), with reruns

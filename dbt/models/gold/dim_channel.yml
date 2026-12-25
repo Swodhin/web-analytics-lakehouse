@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: dim_channel
+    description: "One row per mix of channel grouping, source, medium, campaign, keyword and ad content."
+    columns:
+      - name: channel_key
+        description: "md5 of the six channel columns."
+        data_tests: [unique, not_null]
+      - name: channel_grouping
+        description: "Marketing channel, such as Organic Search, Direct or Referral."
+        data_tests: [not_null]
+      - name: traffic_source
+        description: "Where the visit came from, such as google, (direct) or another website."
+        data_tests: [not_null]
+      - name: traffic_medium
+        description: "Type of traffic, such as organic, cpc or referral."
+        data_tests: [not_null]
+      - name: campaign
+        description: "Marketing campaign. 'Unknown' where the source had none."
+        data_tests: [not_null]
+      - name: keyword
+        description: "Search term. 'Unknown' where the source had none."
+        data_tests: [not_null]
+      - name: ad_content
+        description: "Label of the ad. 'Unknown' where the source had none."
+        data_tests: [not_null]
+      - name: is_paid
+        description: "True for Paid Search, Display and Other Advertising. Taken from the channel grouping, because most Paid Search visits have the medium (none). Affiliates count as not paid."
+        data_tests: [not_null]

@@ -320,8 +320,11 @@ INFO = [
 ]
 
 
-def read_source(con, project: str, start: date, end: date) -> None:
-    """Copy the three source queries from BigQuery into temporary DuckDB tables."""
+def read_source(con, project: str, start: date, end: date, queries: dict[str, str] | None = None) -> None:
+    """Copy the source queries from BigQuery into temporary DuckDB tables.
+
+    validate_gold.py passes its own queries; by default these are silver's.
+    """
     from google.cloud import bigquery
 
     client = bigquery.Client(project=project)
@@ -332,7 +335,7 @@ def read_source(con, project: str, start: date, end: date) -> None:
             bigquery.ScalarQueryParameter("end", "STRING", f"{end:%Y%m%d}"),
         ],
     )
-    for name, sql in SOURCE_QUERIES.items():
+    for name, sql in (queries or SOURCE_QUERIES).items():
         job = client.query(sql, job_config=config)
         rows = job.result().to_arrow(create_bqstorage_client=False)
         con.register("rows_in", rows)

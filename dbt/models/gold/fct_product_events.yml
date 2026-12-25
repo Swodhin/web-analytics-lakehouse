@@ -1,0 +1,116 @@
+version: 2
+
+models:
+  - name: fct_product_events
+    description: "One row per product per hit. Filter is_impression = false for views, carts and sales. Loads by date: each run replaces only the dates that changed in silver."
+    columns:
+      - name: hit_product_key
+        description: "The product row. Same key as in slv_hit_products."
+        data_tests: [unique, not_null]
+      - name: hit_key
+        description: "The hit. Joins to fct_hits."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_hits')
+                field: hit_key
+      - name: session_key
+        description: "The visit this row belongs to. Joins to fct_sessions."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_sessions')
+                field: session_key
+      - name: hit_number
+        description: "Order of the hit in the visit, from 1."
+        data_tests: [not_null]
+      - name: product_index
+        description: "Position of the product in the hit's list, from 1."
+        data_tests: [not_null]
+      - name: session_date
+        description: "Date of the visit in the shop's time zone (US Pacific). Joins to dim_date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: visitor_key
+        description: "The visitor. Joins to dim_visitor."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_visitor')
+                field: visitor_key
+      - name: channel_key
+        description: "The marketing channel of the visit. Joins to dim_channel."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: "The device of the visit. Joins to dim_device."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: "The place the visit came from. Joins to dim_geography."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: page_key
+        description: "The page the hit happened on. Joins to dim_page."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_page')
+                field: page_key
+      - name: ecommerce_action_key
+        description: "The ecommerce step of the hit. Joins to dim_ecommerce_action."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ecommerce_action')
+                field: ecommerce_action_key
+      - name: product_key
+        description: "The product. Joins to dim_product."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: is_impression
+        description: "True when the product was only shown in a list. Not a view or a sale."
+        data_tests: [not_null]
+      - name: is_click
+        description: "True when the visitor clicked the product in a list."
+        data_tests: [not_null]
+      - name: product_quantity
+        description: "Units. Units sold is the sum of this on purchase rows only."
+        data_tests: [not_null, non_negative]
+      - name: product_price_usd
+        description: "Price of one unit in USD."
+        data_tests: [non_negative]
+      - name: product_revenue_usd
+        description: "Product revenue in USD. Use it to compare products, not as total revenue."
+        data_tests: [not_null, non_negative]
+      - name: _bronze_batch_id
+        description: "The bronze load (batch) this row came from."
+        data_tests: [not_null]
+      - name: _bronze_ingested_at
+        description: "When that bronze load ran. Used to find dates to rebuild."
+        data_tests: [not_null]

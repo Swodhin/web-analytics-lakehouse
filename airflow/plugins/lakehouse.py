@@ -30,6 +30,7 @@ GA_SOURCE = os.environ.get("GA_SOURCE", "synthetic")
 # after each day it loads, and that starts the transform DAG.
 BRONZE = Asset(name="bronze_ga_sessions", uri="iceberg://bronze/ga/ga_sessions")
 SILVER = Asset(name="silver_ga", uri="ducklake://lake/silver")
+GOLD = Asset(name="gold_ga", uri="ducklake://lake/gold")
 
 # Pool that lets only one task write to the bronze table at a time, so a
 # backfill of many days does not run many Iceberg commits at once.

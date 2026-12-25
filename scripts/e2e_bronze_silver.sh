@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Week-1 spike, end to end: one synthetic day -> Iceberg bronze -> DuckLake silver.
+# End to end: one synthetic day -> Iceberg bronze -> DuckLake silver and gold.
 #
 # Proves the whole path works AND that every step is safe to rerun:
 #   1. load 2016-11-01 into bronze twice     (bronze.py fails if counts change)
@@ -29,7 +29,7 @@ echo "== 2. load one day into bronze, then load it again"
 "$PY" -m ingestion.bronze --date 2016-11-01
 "$PY" -m ingestion.bronze --date 2016-11-01
 
-echo "== 3. dbt build (silver + tests), then build again"
+echo "== 3. dbt build (silver, gold + tests), then build again"
 dbt_build
 dbt_build
 
@@ -57,8 +57,17 @@ echo "== hits and products per day (expect 2016-11-01: 83 / 180, 2016-11-02: 85 
      using (session_date)
    order by 1")
 
+echo "== gold rows per day (sessions and hits must equal silver above)"
+(cd dbt && "$DBT" show --profiles-dir . --inline \
+  "select s.session_date, s.sessions, h.hits, s.revenue_usd
+   from (select session_date, count(*) as sessions, sum(revenue_usd) as revenue_usd
+         from {{ ref('fct_sessions') }} group by 1) as s
+   join (select session_date, count(*) as hits from {{ ref('fct_hits') }} group by 1) as h
+     using (session_date)
+   order by 1")
+
 echo "== 7. publish to the Postgres serving schema for Power BI, twice (safe to rerun)"
 "$PY" -m semantic.publish_serving
 "$PY" -m semantic.publish_serving
 
-echo "e2e passed: bronze -> silver -> serving works and reruns change nothing"
+echo "e2e passed: bronze -> silver -> gold, and serving, work and reruns change nothing"
