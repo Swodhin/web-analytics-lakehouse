@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: dim_geography
+    description: "One row per mix of country, region, metro and city, based on the IP address."
+    columns:
+      - name: geography_key
+        description: "md5 of country, region, metro and city."
+        data_tests: [unique, not_null]
+      - name: continent
+        description: "Continent of the country."
+        data_tests: [not_null]
+      - name: sub_continent
+        description: "Part of the continent, such as Northern America."
+        data_tests: [not_null]
+      - name: country
+        description: "Country, or 'Unknown'."
+        data_tests: [not_null]
+      - name: region
+        description: "State or region. Often 'Unknown'."
+        data_tests: [not_null]
+      - name: metro
+        description: "Metropolitan area (a US TV market area). Often 'Unknown'."
+        data_tests: [not_null]
+      - name: city
+        description: "City. Often 'Unknown'."
+        data_tests: [not_null]

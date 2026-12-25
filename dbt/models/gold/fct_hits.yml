@@ -1,0 +1,100 @@
+version: 2
+
+models:
+  - name: fct_hits
+    description: "One row per hit (page view or event). Has no revenue on purpose: use fct_sessions. Loads by date: each run replaces only the dates that changed in silver."
+    columns:
+      - name: hit_key
+        description: "The hit. Same key as in slv_hits."
+        data_tests: [unique, not_null]
+      - name: session_key
+        description: "The visit this row belongs to. Joins to fct_sessions."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_sessions')
+                field: session_key
+      - name: hit_number
+        description: "Order of the hit in the visit, from 1."
+        data_tests: [not_null]
+      - name: session_date
+        description: "Date of the visit in the shop's time zone (US Pacific). Joins to dim_date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: visitor_key
+        description: "The visitor. Joins to dim_visitor."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_visitor')
+                field: visitor_key
+      - name: channel_key
+        description: "The marketing channel of the visit. Joins to dim_channel."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: "The device of the visit. Joins to dim_device."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: "The place the visit came from. Joins to dim_geography."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: page_key
+        description: "The page the hit happened on. Joins to dim_page."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_page')
+                field: page_key
+      - name: ecommerce_action_key
+        description: "The ecommerce step of the hit. Joins to dim_ecommerce_action."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ecommerce_action')
+                field: ecommerce_action_key
+      - name: hit_type
+        description: "Kind of hit. PAGE is a page view and EVENT is an action on a page."
+        data_tests: [not_null]
+      - name: hit_at
+        description: "When the hit happened, in UTC."
+        data_tests: [not_null]
+      - name: hit_time_ms
+        description: "Milliseconds from the start of the visit to this hit."
+        data_tests: [not_null, non_negative]
+      - name: is_interaction
+        description: "True when the hit counts as something the visitor did."
+        data_tests: [not_null]
+      - name: is_entrance
+        description: "True on the first page view of the visit."
+        data_tests: [not_null]
+      - name: is_exit
+        description: "True on the last page view of the visit."
+        data_tests: [not_null]
+      - name: _bronze_batch_id
+        description: "The bronze load (batch) this row came from."
+        data_tests: [not_null]
+      - name: _bronze_ingested_at
+        description: "When that bronze load ran. Used to find dates to rebuild."
+        data_tests: [not_null]

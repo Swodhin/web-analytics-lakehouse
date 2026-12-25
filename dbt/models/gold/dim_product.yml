@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: dim_product
+    description: "One row per product code (SKU)."
+    columns:
+      - name: product_key
+        description: "md5 of the product code."
+        data_tests: [unique, not_null]
+      - name: product_sku
+        description: "Product code (stock keeping unit)."
+        data_tests: [unique, not_null]
+      - name: product_name
+        description: "Latest name that is not 'Unknown'."
+        data_tests: [not_null]
+      - name: product_category
+        description: "Latest category path. Many products are shown under several categories, so this is only one of them."
+        data_tests: [not_null]
+      - name: product_brand
+        description: "Latest brand. 'Unknown' for every product in the first week checked, because the source had none."
+        data_tests: [not_null]

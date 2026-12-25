@@ -248,3 +248,37 @@ containers use the developer's own Google login file, mounted read-only. That
 login expires, and `ingest_ga` then fails until someone signs in again, so
 unattended runs would need a service account.
 The failure callback only logs; alerts come later.
+
+## ADR-011: Gold is a star schema that loads by date, up to a set date
+
+**Decision.** Gold has 8 dimensions, 4 facts and 3 daily summaries in
+`lake.gold`, following the approved data model. The facts are incremental
+(`delete+insert` on `session_date`, like silver). The dimensions and summaries
+are rebuilt on every run. The variable `gold_end_date` in
+`dbt/dbt_project.yml` is the last date gold is built for.
+
+**Why.**
+- *Facts compare loads date by date.* A fact rebuilds each date whose bronze
+  load in silver is not the one it was built from (macro
+  `gold_dates_to_build`). Comparing only with the newest load, as silver does,
+  would miss days that were loaded earlier but let into gold later.
+- *Dimensions are rebuilt.* They are small, and `dim_visitor` needs all of a
+  visitor's dates to know the first and last one.
+- *One place for each key.* Dimensions and facts make keys with the same macro
+  (`dim_key`). `fct_hits` and `fct_transactions` take the visitor, channel,
+  device and geography keys from `fct_sessions`, so they cannot disagree.
+- *Unknown rows.* `dim_channel`, `dim_device`, `dim_geography`, `dim_page` and
+  `dim_product` always have an Unknown row. Visitor IDs and dates are never
+  missing (tested in silver), so those two have none.
+- *Paid channels come from the channel grouping.* Most Paid Search visits in
+  the data have the medium `(none)`, so the medium cannot tell. Paid means
+  Paid Search, Display or Other Advertising. Affiliates are not counted as paid.
+- *Two Airflow tasks.* Gold runs only if silver and its tests passed. The
+  silver task uses `--indirect-selection buildable`, which leaves out tests that
+  also read gold; they would fail while gold is still waiting for its turn.
+
+**Trade-off.** Rebuilding dimensions reads all of silver up to the end date on
+each run. That takes seconds now. If a reloaded day has no orders at all,
+`fct_transactions` keeps that day's old rows, because dbt deletes only dates it
+has new rows for. The test `assert_gold_facts_match_silver` then fails, and
+`dbt build --select fct_transactions --full-refresh` fixes it.

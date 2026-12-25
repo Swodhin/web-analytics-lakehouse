@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: fct_transactions
+    description: "One row per order. An order is one order ID in a session, with all its purchases added up. Loads by date: each run replaces only the dates that changed in silver."
+    columns:
+      - name: order_key
+        description: "md5 of session_key and transaction_id."
+        data_tests: [unique, not_null]
+      - name: session_key
+        description: "The visit this row belongs to. Joins to fct_sessions."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_sessions')
+                field: session_key
+      - name: transaction_id
+        description: "Order ID from the source."
+        data_tests: [not_null]
+      - name: session_date
+        description: "Date of the visit in the shop's time zone (US Pacific). Joins to dim_date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: visitor_key
+        description: "The visitor. Joins to dim_visitor."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_visitor')
+                field: visitor_key
+      - name: channel_key
+        description: "The marketing channel of the visit. Joins to dim_channel."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: "The device of the visit. Joins to dim_device."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: "The place the visit came from. Joins to dim_geography."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: purchases
+        description: "Number of purchases in the order. Usually 1."
+        data_tests: [not_null, non_negative]
+      - name: order_revenue_usd
+        description: "Revenue of the order in USD. Orders can add up to slightly more than session revenue, so total revenue comes from fct_sessions."
+        data_tests: [not_null, non_negative]
+      - name: order_tax_usd
+        description: "Tax on the order in USD. 0 where the source had none."
+        data_tests: [not_null, non_negative]
+      - name: order_shipping_usd
+        description: "Shipping cost of the order in USD. 0 where the source had none."
+        data_tests: [not_null, non_negative]
+      - name: _bronze_batch_id
+        description: "The bronze load (batch) this row came from."
+        data_tests: [not_null]
+      - name: _bronze_ingested_at
+        description: "When that bronze load ran. Used to find dates to rebuild."
+        data_tests: [not_null]

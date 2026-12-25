@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: dim_visitor
+    description: "One row per visitor ID. An ID is a browser, not a person. First, last and the counts cover only the dates in gold, not the visitor's whole history."
+    columns:
+      - name: visitor_key
+        description: "md5 of full_visitor_id."
+        data_tests: [unique, not_null]
+      - name: full_visitor_id
+        description: "Visitor ID from Google Analytics. Kept as text, never a number."
+        data_tests: [unique, not_null]
+      - name: first_seen_date
+        description: "Date of the visitor's first visit in the loaded dates."
+        data_tests: [not_null]
+      - name: last_seen_date
+        description: "Date of the visitor's last visit in the loaded dates."
+        data_tests: [not_null]
+      - name: first_channel_grouping
+        description: "Marketing channel of the visitor's first visit in the loaded dates."
+        data_tests: [not_null]
+      - name: sessions
+        description: "Number of visits in the loaded dates, counted as Google Analytics does (is_counted_session)."
+        data_tests: [not_null, non_negative]
+      - name: is_purchaser
+        description: "True when the visitor had at least one transaction in the loaded dates."
+        data_tests: [not_null]

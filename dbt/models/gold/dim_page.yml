@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: dim_page
+    description: "One row per hostname and page path."
+    columns:
+      - name: page_key
+        description: "md5 of hostname and page path."
+        data_tests: [unique, not_null]
+      - name: hostname
+        description: "Website address, such as shop.googlemerchandisestore.com."
+        data_tests: [not_null]
+      - name: page_path
+        description: "Address of the page after the hostname, such as /home."
+        data_tests: [not_null]
+      - name: page_path_level1
+        description: "First part of page_path. Groups pages by section of the site."
+        data_tests: [not_null]
+      - name: page_title
+        description: "Latest title of the page that is not 'Unknown'."
+        data_tests: [not_null]

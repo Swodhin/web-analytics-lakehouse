@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: agg_product_daily
+    description: "One row per date and product that was viewed, added to a cart or bought that day."
+    columns:
+      - name: session_date
+        description: "Date of the visit in the shop's time zone (US Pacific). Joins to dim_date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: product_key
+        description: "The product. Joins to dim_product."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: product_views
+        description: "Times the product page was viewed. Being shown in a list does not count."
+        data_tests: [not_null, non_negative]
+      - name: adds_to_cart
+        description: "Times the product was added to a cart. Counts the actions, not the units."
+        data_tests: [not_null, non_negative]
+      - name: units_sold
+        description: "Units bought."
+        data_tests: [not_null, non_negative]
+      - name: product_revenue_usd
+        description: "Product revenue in USD. Use it to compare products, not as total revenue."
+        data_tests: [not_null, non_negative]
