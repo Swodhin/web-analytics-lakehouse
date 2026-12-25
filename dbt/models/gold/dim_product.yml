@@ -19,3 +19,17 @@ models:
       - name: product_brand
         description: "Latest brand. 'Unknown' for every product in the first week checked, because the source had none."
         data_tests: [not_null]
+      - name: product_size
+        description: "Size, such as SM, LG or 2T. 'No choice' when the shop offers no sizes for the product. 'Unknown' when this code was never in a checkout or purchase, the only places the source gives a size."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['XS', 'SM', 'S/M', 'MD', 'M/L', 'LG', 'L/XL', 'XL', '2XL', '3XL', 'NEWBORN', '6M', '12M', '18M', '24M', '2T', '3T', '4T', '5/6T', '7 Y', '8/10 Y', '10/12 Y', '14/16 Y', 'No choice', 'Unknown']
+      - name: product_color
+        description: "Colour the buyer chose, such as BLUE. 'No choice' when the shop offers no colours. Clothes are 'No choice' too, because their colour is part of product_name. 'Unknown' when this code was never in a checkout or purchase."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['BLACK', 'BLUE', 'BROWN', 'CHARCOAL', 'GREEN', 'LIGHT GREEN', 'PINK', 'PURPLE', 'RED', 'SILVER', 'YELLOW', 'No choice', 'Unknown']
