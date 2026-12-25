@@ -273,6 +273,11 @@ are rebuilt on every run. The variable `gold_end_date` in
 - *Paid channels come from the channel grouping.* Most Paid Search visits in
   the data have the medium `(none)`, so the medium cannot tell. Paid means
   Paid Search, Display or Other Advertising. Affiliates are not counted as paid.
+- *Size and colour are two columns.* The source has one text for both
+  (`productVariant`), and only on checkout and purchase rows. `dim_product`
+  splits it into `product_size` and `product_color`. The colours are a fixed
+  list in the model, and a test on `product_size` fails if an unknown text
+  appears. Then add it to the right list.
 - *Two Airflow tasks.* Gold runs only if silver and its tests passed. The
   silver task uses `--indirect-selection buildable`, which leaves out tests that
   also read gold; they would fail while gold is still waiting for its turn.
