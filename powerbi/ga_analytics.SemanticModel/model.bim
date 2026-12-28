@@ -800,6 +800,41 @@
         "fromColumn": "session_date",
         "toTable": "dates",
         "toColumn": "date_day"
+      },
+      {
+        "name": "sessions_to_channels",
+        "fromTable": "sessions",
+        "fromColumn": "channel_key",
+        "toTable": "channels",
+        "toColumn": "channel_key"
+      },
+      {
+        "name": "sessions_to_devices",
+        "fromTable": "sessions",
+        "fromColumn": "device_key",
+        "toTable": "devices",
+        "toColumn": "device_key"
+      },
+      {
+        "name": "sessions_to_geography",
+        "fromTable": "sessions",
+        "fromColumn": "geography_key",
+        "toTable": "geography",
+        "toColumn": "geography_key"
+      },
+      {
+        "name": "product_daily_to_dates",
+        "fromTable": "product_daily",
+        "fromColumn": "session_date",
+        "toTable": "dates",
+        "toColumn": "date_day"
+      },
+      {
+        "name": "product_daily_to_products",
+        "fromTable": "product_daily",
+        "fromColumn": "product_key",
+        "toTable": "products",
+        "toColumn": "product_key"
       }
     ],
     "culture": "en-US",

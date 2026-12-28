@@ -584,12 +584,45 @@ datasets:
         ai_context:
           synonyms: ["product sales"]
 
+# Each join goes from the table with many rows per key to the table with one.
+# product_daily has no channel, device or country, so it only joins to dates
+# and products. sessions does not join to products: a visit has many products.
 relationships:
   - name: sessions_to_dates
     from: sessions
     to: dates
     from_columns: [session_date]
     to_columns: [date_day]
+
+  - name: sessions_to_channels
+    from: sessions
+    to: channels
+    from_columns: [channel_key]
+    to_columns: [channel_key]
+
+  - name: sessions_to_devices
+    from: sessions
+    to: devices
+    from_columns: [device_key]
+    to_columns: [device_key]
+
+  - name: sessions_to_geography
+    from: sessions
+    to: geography
+    from_columns: [geography_key]
+    to_columns: [geography_key]
+
+  - name: product_daily_to_dates
+    from: product_daily
+    to: dates
+    from_columns: [session_date]
+    to_columns: [date_day]
+
+  - name: product_daily_to_products
+    from: product_daily
+    to: products
+    from_columns: [product_key]
+    to_columns: [product_key]
 
 metrics:
   - name: sessions_count

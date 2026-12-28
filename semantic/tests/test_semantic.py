@@ -33,15 +33,29 @@ GOLD_TABLES = {
 }
 
 
-def test_converter_keeps_the_tables_the_join_and_the_metric(bim):
+def test_converter_keeps_the_tables_the_joins_and_the_metric(bim):
     assert set(tables(bim)) == set(GOLD_TABLES)
-    (rel,) = bim["model"]["relationships"]
-    assert (rel["fromTable"], rel["fromColumn"], rel["toTable"], rel["toColumn"]) == (
-        "sessions",
-        "session_date",
-        "dates",
-        "date_day",
-    )
+    joins = {
+        (r["fromTable"], r["fromColumn"], r["toTable"], r["toColumn"]) for r in bim["model"]["relationships"]
+    }
+    assert joins == {
+        ("sessions", "session_date", "dates", "date_day"),
+        ("sessions", "channel_key", "channels", "channel_key"),
+        ("sessions", "device_key", "devices", "device_key"),
+        ("sessions", "geography_key", "geography", "geography_key"),
+        ("product_daily", "session_date", "dates", "date_day"),
+        ("product_daily", "product_key", "products", "product_key"),
+    }
+
+
+def test_filters_flow_one_way(bim):
+    """Guide v3, section 10: single-direction filters, from the dimension to the fact."""
+    for r in bim["model"]["relationships"]:
+        assert r.get("crossFilteringBehavior", "oneDirection") == "oneDirection"
+        assert r.get("isActive", True)
+
+
+def test_sessions_keep_their_metric(bim):
     (measure,) = tables(bim)["sessions"]["measures"]
     assert measure["name"] == "sessions_count"
     assert "COUNTROWS(sessions)" in measure["expression"]
