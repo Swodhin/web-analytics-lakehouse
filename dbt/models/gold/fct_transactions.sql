@@ -3,7 +3,8 @@
 
   One order can have several purchase hits, so their revenue, tax and shipping
   are added up. A hit with the order ID but no revenue is a repeated
-  confirmation page, so it is left out.
+  confirmation page, so it is left out. Two purchases with the same items and
+  amount both count: the customer went through checkout again (see ADR-011).
 
   Orders can add up to a little more than session revenue. Use fct_sessions
   for total revenue, and this table to look at single orders.
