@@ -278,6 +278,10 @@ are rebuilt on every run. The variable `gold_end_date` in
   splits it into `product_size` and `product_color`. The colours are a fixed
   list in the model, and a test on `product_size` fails if an unknown text
   appears. Then add it to the right list.
+- *Products are grouped by name.* The shop records a view under one product
+  code and a sale under the code of the size or colour, so views and sales are
+  often on different codes. `product_group` is the tidied product name, without
+  the product's own size or colour. The table still has one row per code.
 - *Two Airflow tasks.* Gold runs only if silver and its tests passed. The
   silver task uses `--indirect-selection buildable`, which leaves out tests that
   also read gold; they would fail while gold is still waiting for its turn.
