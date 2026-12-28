@@ -224,7 +224,7 @@ read-only. DAG tasks are `BashOperator` commands such as
 `python -m ingestion.bronze --date {{ ds }}` and `dbt build --select silver`.
 Two DAGs:
 
-- `ingest_ga`, daily over Nov 2016 to Feb 2017, catch-up off. One run loads
+- `ingest_ga`, daily over Nov 2016 to Mar 2017, catch-up off. One run loads
   one day, taken from the logical date. `load_bronze` uses the `bronze_writer`
   pool (1 slot) and updates the `bronze_ga_sessions` asset.
 - `transform`, scheduled on that asset, `max_active_runs=1`. It has no

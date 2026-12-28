@@ -12,7 +12,7 @@ gives the same rows.
                   When it succeeds it updates the bronze asset, which starts
                   the transform DAG.
 
-The schedule covers the sample months (Nov 2016 - Feb 2017). Catch-up is off:
+The schedule covers Nov 2016 to Mar 2017. Catch-up is off:
 load the months with a backfill (Airflow UI: Trigger > Backfill, or
 `airflow backfill create --dag-id ingest_ga --from-date ... --to-date ...`).
 """
@@ -29,7 +29,7 @@ with DAG(
     description="Load one day of GA sessions into the bronze Iceberg table",
     schedule="@daily",
     start_date=pendulum.datetime(2016, 11, 1, tz="UTC"),
-    end_date=pendulum.datetime(2017, 2, 28, tz="UTC"),
+    end_date=pendulum.datetime(2017, 3, 31, tz="UTC"),
     catchup=False,
     max_active_runs=4,
     default_args=DEFAULT_ARGS,

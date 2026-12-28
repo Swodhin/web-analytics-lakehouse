@@ -183,7 +183,7 @@ Two DAGs, both paused when Airflow starts ([ADR-010](docs/decisions.md)):
 
 | DAG | Starts | Does |
 |---|---|---|
-| `ingest_ga` | one run per day of data (Nov 2016 to Feb 2017) | `extract` writes that day's file, `load_bronze` replaces that date in bronze and checks the counts |
+| `ingest_ga` | one run per day of data (Nov 2016 to Mar 2017) | `extract` writes that day's file, `load_bronze` replaces that date in bronze and checks the counts |
 | `transform` | each time `ingest_ga` loads a day (the `bronze_ga_sessions` asset) | builds silver, then gold, and runs their tests. Silver builds every day bronze has that silver does not. Gold does the same from silver, up to `gold_end_date` |
 
 Try it with one week of the sample (PowerShell or any shell, from the repo folder):
