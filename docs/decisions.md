@@ -207,8 +207,13 @@ the Power BI check.
 `powerbi/ga_analytics.pbip`, refreshed from Postgres (unencrypted connection
 accepted) and a card showed 42. SQL and DAX agree.
 
+**Result (2026-12-28).** Repeated on gold with all seven metrics for December
+2016. The totals and the values for each of the 7 channels in Power BI Desktop
+equal the SQL results.
+
 **Trade-offs and follow-ups.**
-- Week 1 publishes silver; gold replaces it once it exists.
+- Week 1 published silver. Since 28 December 2026 the model lists seven gold
+  tables, and `publish_serving.py` copies exactly the columns listed there.
 - Power BI logs in as the `ducklake` owner. Before anything beyond a laptop,
   add a read-only role that can only read `serving`.
 - Power BI Desktop rewrites `model.bim` when it saves. CI's drift check

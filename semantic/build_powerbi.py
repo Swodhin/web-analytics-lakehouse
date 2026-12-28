@@ -36,6 +36,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import yaml
+
 from ingestion.settings import ROOT
 
 OSSIE_MODEL = ROOT / "semantic" / "ga_analytics.ossie.yaml"
@@ -49,14 +51,24 @@ POSTGRES_DATABASE = "ducklake"
 SERVING_SCHEMA = "serving"
 
 DATE_TABLE = "dates"
-DATE_COLUMN = "date"
-MEASURE_FORMATS = {"sessions_count": "#,0"}
+DATE_COLUMN = "date_day"
+MEASURE_FORMATS = {
+    "sessions_count": "#,0",
+    "users": "#,0",
+    "bounce_rate": "0.00%",
+    "conversion_rate": "0.00%",
+    "revenue": "$#,0.00",
+    "average_order_value": "$#,0.00",
+    "cart_abandonment": "0.00%",
+}
 MEASURE_FOLDER = "Metrics"
 
 # Converter messages we know about and fix below. Anything else fails the build.
 EXPECTED_WARNINGS = (
     "no home table recorded; the measure is placed on",  # measures land on the first table
     "[DatabaseQuery] no workspaceId/itemId given",  # placeholder source, replaced below
+    "Power BI 'Fixed Decimal Number' keeps only 4 decimal places",  # gold stores money with 2
+    "Power BI has no composite key",  # product_daily; a fact table needs no key in Power BI
 )
 
 
@@ -91,10 +103,10 @@ def m_parameter(name: str, value: str) -> dict:
     }
 
 
-def postgres_partition(table: str) -> dict:
-    """Import-mode partition that reads serving.<table> from PostgreSQL."""
+def postgres_partition(name: str, table: str) -> dict:
+    """Import-mode partition that fills the model table `name` from serving.<table>."""
     return {
-        "name": table,
+        "name": name,
         "mode": "import",
         "source": {
             "type": "m",
@@ -109,7 +121,13 @@ def postgres_partition(table: str) -> dict:
     }
 
 
-def post_process(bim: dict) -> dict:
+def source_tables(yaml_path: Path) -> dict[str, str]:
+    """Dataset name -> its table in the serving schema, from `source: serving.<table>`."""
+    model = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+    return {d["name"]: d["source"].removeprefix(f"{SERVING_SCHEMA}.") for d in model["datasets"]}
+
+
+def post_process(bim: dict, sources: dict[str, str]) -> dict:
     model = bim["model"]
 
     # 1. Data source: PostgreSQL serving schema, Import mode.
@@ -118,7 +136,7 @@ def post_process(bim: dict) -> dict:
         m_parameter("PostgresDatabase", POSTGRES_DATABASE),
     ]
     for table in model["tables"]:
-        table["partitions"] = [postgres_partition(table["name"])]
+        table["partitions"] = [postgres_partition(table["name"], sources[table["name"]])]
 
     # 2. Date table.
     tables = {t["name"]: t for t in model["tables"]}
@@ -153,7 +171,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="fail if model.bim differs from a fresh build")
     args = parser.parse_args()
 
-    text = render(post_process(run_converter(OSSIE_MODEL)))
+    text = render(post_process(run_converter(OSSIE_MODEL), source_tables(OSSIE_MODEL)))
     if args.check:
         current = MODEL_BIM.read_text(encoding="utf-8") if MODEL_BIM.exists() else ""
         if current != text:

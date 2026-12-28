@@ -50,7 +50,7 @@ dbt-build: ## Build and test the dbt models (silver and gold in DuckLake), readi
 spike: ## Spike end to end: sample -> bronze (Iceberg) -> silver (DuckLake), with reruns
 	scripts/e2e_bronze_silver.sh
 
-serving: ## Copy silver into the Postgres "serving" schema for Power BI, and print the Ossie metrics
+serving: ## Copy gold into the Postgres "serving" schema for Power BI, and print the Ossie metrics
 	$(BIN)/python -m semantic.publish_serving
 
 ossie: ## Validate semantic/ga_analytics.ossie.yaml with the Apache Ossie validator

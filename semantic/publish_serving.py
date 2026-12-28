@@ -1,19 +1,20 @@
-"""Copy the tables Power BI needs from the lake into PostgreSQL ("serving").
+"""Copy the gold tables Power BI needs from the lake into PostgreSQL ("serving").
 
 Power BI has no DuckLake connector, but it can read PostgreSQL (guide v3,
-section 10). So this script reads the lake with DuckDB and writes plain
-tables into the `serving` schema of the `ducklake` Postgres database:
+section 10). So this script reads gold with DuckDB and writes plain tables
+into the `serving` schema of the `ducklake` Postgres database.
 
-    serving.sessions   one row per session per date (from silver slv_sessions)
-    serving.dates      one row per day between the first and last session date
+The Ossie model decides what is copied: each dataset with the source
+`serving.<table>` becomes a copy of `gold.<table>`, with only the columns
+listed under its fields. A column that does not exist in gold stops the run
+before anything is copied.
 
 Then it prints every metric in the Ossie model, computed with the metric's SQL
 expression on those tables. Those numbers are what Power BI must show.
 
-Week-1 spike: the source is silver. Once gold exists, this copies gold.
 Safe to rerun: each table is replaced in one transaction.
 
-Run (stack up, silver built):
+Run (stack up, gold built):
     python -m semantic.publish_serving          # macOS / Linux / CI
     .\\.venv\\Scripts\\python.exe -m semantic.publish_serving   # Windows PowerShell
 """
@@ -29,22 +30,27 @@ from ingestion.settings import ROOT, load_env
 
 OSSIE_MODEL = ROOT / "semantic" / "ga_analytics.ossie.yaml"
 
-# Silver columns Power BI needs. Lineage columns (_bronze_*) stay in the lake.
-SESSIONS_SQL = """
-    SELECT session_key, session_date, is_counted_session,
-           channel_grouping, device_category, country
-    FROM lake.silver.slv_sessions
-"""
 
-# A plain calendar: every day from the first to the last session date.
-DATES_SQL = """
-    SELECT d::DATE                    AS date,
-           year(d)::INTEGER           AS year,
-           month(d)::INTEGER          AS month_number,
-           strftime(d, '%Y-%m')       AS year_month
-    FROM (SELECT min(session_date) AS lo, max(session_date) AS hi FROM lake.silver.slv_sessions),
-         generate_series(lo, hi, INTERVAL 1 DAY) AS t(d)
-"""
+def published_tables(model: dict) -> dict[str, list[str]]:
+    """Table name -> columns to copy, as listed in the Ossie datasets."""
+    tables = {}
+    for dataset in model["datasets"]:
+        schema, table = dataset["source"].split(".")
+        if schema != "serving":
+            raise ValueError(f"dataset {dataset['name']}: source must be serving.<gold table>")
+        tables[table] = [field["expression"]["sql"] for field in dataset["fields"]]
+    return tables
+
+
+def missing_columns(con, tables: dict[str, list[str]]) -> list[str]:
+    """Columns named in the Ossie model that gold does not have."""
+    in_gold = set(
+        con.execute(
+            "SELECT table_name, column_name FROM duckdb_columns() "
+            "WHERE database_name = 'lake' AND schema_name = 'gold'"
+        ).fetchall()
+    )
+    return [f"gold.{t}.{c}" for t, columns in tables.items() for c in columns if (t, c) not in in_gold]
 
 
 def connect(env: dict[str, str]):
@@ -76,14 +82,14 @@ def connect(env: dict[str, str]):
     return con
 
 
-def publish(con) -> dict[str, int]:
-    """Replace serving.sessions and serving.dates. Returns row counts."""
+def publish(con, tables: dict[str, list[str]]) -> dict[str, int]:
+    """Replace each serving table with a copy of its gold table. Returns row counts."""
     con.execute("CREATE SCHEMA IF NOT EXISTS pg.serving")
     counts = {}
-    for table, sql in (("sessions", SESSIONS_SQL), ("dates", DATES_SQL)):
+    for table, columns in tables.items():
         con.execute("BEGIN")
         con.execute(f"DROP TABLE IF EXISTS pg.serving.{table}")
-        con.execute(f"CREATE TABLE pg.serving.{table} AS {sql}")
+        con.execute(f"CREATE TABLE pg.serving.{table} AS SELECT {', '.join(columns)} FROM lake.gold.{table}")
         con.execute("COMMIT")
         counts[table] = con.execute(f"SELECT count(*) FROM pg.serving.{table}").fetchone()[0]
     return counts
@@ -93,8 +99,8 @@ def metric_queries(model: dict) -> dict[str, str]:
     """One SQL query per Ossie metric, using the metric's own `sql` expression.
 
     Each dataset is aliased by its Ossie name, so `sessions.is_counted_session`
-    in a metric resolves against the table in `source`. Spike scope: every
-    metric here reads a single dataset, so there are no joins to build yet.
+    in a metric resolves against the table in `source`. Every metric
+    here reads a single dataset, so there are no joins to build yet.
     """
     sources = {d["name"]: d["source"] for d in model["datasets"]}
     queries = {}
@@ -109,17 +115,20 @@ def metric_queries(model: dict) -> dict[str, str]:
 
 
 def main() -> int:
-    env = load_env()
-    con = connect(env)
-    counts = publish(con)
-    for table, n in counts.items():
-        print(f"serving.{table}: {n} rows")
-    in_lake = con.execute("SELECT count(*) FROM lake.silver.slv_sessions").fetchone()[0]
-    if counts["sessions"] != in_lake:
-        print(f"ERROR: serving.sessions has {counts['sessions']} rows, silver has {in_lake}")
+    model = yaml.safe_load(Path(OSSIE_MODEL).read_text(encoding="utf-8"))
+    tables = published_tables(model)
+    con = connect(load_env())
+    if missing := missing_columns(con, tables):
+        print("ERROR: in the Ossie model but not in gold: " + ", ".join(missing))
         return 1
 
-    model = yaml.safe_load(Path(OSSIE_MODEL).read_text(encoding="utf-8"))
+    for table, n in publish(con, tables).items():
+        in_gold = con.execute(f"SELECT count(*) FROM lake.gold.{table}").fetchone()[0]
+        print(f"serving.{table}: {n} rows")
+        if n != in_gold:
+            print(f"ERROR: serving.{table} has {n} rows, gold has {in_gold}")
+            return 1
+
     print("\nMetrics from the Ossie SQL expressions (Power BI must show the same):")
     for name, sql in metric_queries(model).items():
         value = con.execute(sql.replace("FROM serving.", "FROM pg.serving.")).fetchone()[0]
