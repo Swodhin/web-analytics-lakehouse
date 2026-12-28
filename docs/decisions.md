@@ -208,7 +208,8 @@ the Power BI check.
 accepted) and a card showed 42. SQL and DAX agree.
 
 **Trade-offs and follow-ups.**
-- Week 1 publishes silver; gold replaces it once it exists.
+- Week 1 published silver. Since 28 December 2026 the model lists seven gold
+  tables, and `publish_serving.py` copies exactly the columns listed there.
 - Power BI logs in as the `ducklake` owner. Before anything beyond a laptop,
   add a read-only role that can only read `serving`.
 - Power BI Desktop rewrites `model.bim` when it saves. CI's drift check

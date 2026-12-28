@@ -4,13 +4,15 @@
 # Power BI and the AI analyst both read their tables, joins and metrics from
 # this file. Do not define metrics in dbt, in Power BI or in agent prompts.
 #
-# Week-1 spike: two tables and one metric, to prove Ossie -> Power BI works.
-# The tables are published to the PostgreSQL "serving" schema by
-# semantic/publish_serving.py. They come from silver for now; they will
-# point at gold tables once gold exists.
+# Each dataset is one gold table. semantic/publish_serving.py copies the
+# columns listed here from gold to the PostgreSQL "serving" schema, under the
+# same table name: serving.dim_channel is a copy of gold.dim_channel. A column
+# that is not listed here is not copied.
+#
+# Fields marked hidden are keys: joins need them, reports do not show them.
 #
 # Pinned to Ossie spec 0.3.0.dev0 (apache/ossie @ 0d83b6d), the version the
-# Microsoft converter we pin is tested against. See ADR-009.
+# pinned Microsoft converter is tested against. See ADR-009.
 #
 # Every metric has two expressions that must give the same number:
 #   sql        OSSIE_SQL_2026, used by the AI analyst and by SQL checks
@@ -24,82 +26,219 @@ description: >
 
 datasets:
   - name: sessions
-    source: serving.sessions
-    description: One row per session per date, cleaned (from silver slv_sessions).
+    source: serving.fct_sessions
+    description: One row per session (visit) per date. Total revenue always comes from here.
     primary_key: [session_key]
     ai_context:
       synonyms: ["visits", "web sessions"]
     fields:
       - name: session_key
-        description: Unique key of a session on a date.
+        description: Unique key of a visit on a date.
         expression:
           sql: session_key
         datatype: String
+        extended_metadata:
+          hidden: true
       - name: session_date
-        description: Date of the session in the store's time zone (America/Los_Angeles). Joins to dates.
+        description: "Date of the visit in the shop's time zone (US Pacific). Joins to dates."
         expression:
           sql: session_date
         datatype: Date
-        dimension:
-          is_time: true
+        extended_metadata:
+          hidden: true
+      - name: visitor_key
+        description: "The visitor. Users are counted from this column: different visitor IDs, never added up over days."
+        expression:
+          sql: visitor_key
+        datatype: String
+        extended_metadata:
+          hidden: true
+      - name: channel_key
+        description: The marketing channel of the visit. Joins to channels.
+        expression:
+          sql: channel_key
+        datatype: String
+        extended_metadata:
+          hidden: true
+      - name: device_key
+        description: The device of the visit. Joins to devices.
+        expression:
+          sql: device_key
+        datatype: String
+        extended_metadata:
+          hidden: true
+      - name: geography_key
+        description: The place the visit came from. Joins to geography.
+        expression:
+          sql: geography_key
+        datatype: String
+        extended_metadata:
+          hidden: true
       - name: is_counted_session
-        description: True where GA counts the row as a session (totals.visits = 1).
+        description: True where Google Analytics counts the visit (totals.visits = 1). Sessions counts only these rows.
         expression:
           sql: is_counted_session
         datatype: Boolean
-      - name: channel_grouping
-        description: Marketing channel, for example Organic Search or Referral.
+        dimension:
+          is_time: false
+      - name: is_bounce
+        description: True when the visitor left without doing anything more.
         expression:
-          sql: channel_grouping
-        datatype: String
+          sql: is_bounce
+        datatype: Boolean
+        dimension:
+          is_time: false
+      - name: is_new_visit
+        description: "True when this is the visitor's first visit."
+        expression:
+          sql: is_new_visit
+        datatype: Boolean
         dimension:
           is_time: false
         ai_context:
-          synonyms: ["channel", "traffic source"]
-      - name: device_category
-        description: desktop, mobile, tablet or Unknown.
+          synonyms: ["new visitor"]
+      - name: reached_product_view
+        description: True when the visit has a product detail view.
         expression:
-          sql: device_category
-        datatype: String
+          sql: reached_product_view
+        datatype: Boolean
+        dimension:
+          is_time: false
+      - name: reached_cart
+        description: True when the visit has an add to cart.
+        expression:
+          sql: reached_cart
+        datatype: Boolean
         dimension:
           is_time: false
         ai_context:
-          synonyms: ["device"]
-      - name: country
-        description: Visitor country, or Unknown.
+          synonyms: ["added to cart"]
+      - name: reached_checkout
+        description: True when the visit has a checkout step.
         expression:
-          sql: country
-        datatype: String
+          sql: reached_checkout
+        datatype: Boolean
         dimension:
           is_time: false
+      - name: reached_purchase
+        description: True when the visit has at least one transaction.
+        expression:
+          sql: reached_purchase
+        datatype: Boolean
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["converted", "bought something"]
+      - name: hits
+        description: Number of hits in the visit.
+        expression:
+          sql: hits
+        datatype: Integer
+        extended_metadata:
+          default_aggregation: sum
+      - name: pageviews
+        description: Number of pages viewed in the visit.
+        expression:
+          sql: pageviews
+        datatype: Integer
+        extended_metadata:
+          default_aggregation: sum
+        ai_context:
+          synonyms: ["page views"]
+      - name: time_on_site_seconds
+        description: Length of the visit in seconds. 0 where the source had none.
+        expression:
+          sql: time_on_site_seconds
+        datatype: Integer
+        extended_metadata:
+          default_aggregation: sum
+      - name: transactions
+        description: "Google's count of purchases in the visit. One order can have several, so this is not the number of orders."
+        expression:
+          sql: transactions
+        datatype: Integer
+        extended_metadata:
+          default_aggregation: sum
+      - name: revenue_usd
+        description: Revenue of the visit in USD. 0 when nothing was bought.
+        expression:
+          sql: revenue_usd
+        datatype: Decimal
+        extended_metadata:
+          default_aggregation: sum
 
   - name: dates
-    source: serving.dates
-    description: One row per calendar day covered by the data. The date table for Power BI.
-    primary_key: [date]
+    source: serving.dim_date
+    description: One row per calendar day in gold. The date table for Power BI.
+    primary_key: [date_day]
+    ai_context:
+      synonyms: ["calendar"]
     fields:
-      - name: date
-        description: Calendar day.
+      - name: date_day
+        description: The day. This is the key.
         expression:
-          sql: date
+          sql: date_day
         datatype: Date
         dimension:
           is_time: true
-      - name: year
+        ai_context:
+          synonyms: ["date", "day"]
+      - name: day_of_week
+        description: Day of the week as a number. 1 is Monday and 7 is Sunday.
         expression:
-          sql: year
+          sql: day_of_week
         datatype: Integer
         dimension:
           is_time: true
+        extended_metadata:
+          default_aggregation: none
+      - name: day_name
+        description: Name of the day, such as Monday.
+        expression:
+          sql: day_name
+        datatype: String
+        dimension:
+          is_time: true
+        ai_context:
+          synonyms: ["weekday"]
+      - name: iso_year
+        description: Year the ISO week belongs to. It can differ from year around 1 January, so use it together with iso_week.
+        expression:
+          sql: iso_year
+        datatype: Integer
+        dimension:
+          is_time: true
+        extended_metadata:
+          default_aggregation: none
+      - name: iso_week
+        description: ISO week number, 1 to 53. Weeks start on Monday.
+        expression:
+          sql: iso_week
+        datatype: Integer
+        dimension:
+          is_time: true
+        extended_metadata:
+          default_aggregation: none
+        ai_context:
+          synonyms: ["week"]
       - name: month_number
-        description: 1 to 12.
+        description: Month, 1 to 12.
         expression:
           sql: month_number
         datatype: Integer
         dimension:
           is_time: true
+        extended_metadata:
+          default_aggregation: none
+      - name: month_name
+        description: Name of the month, such as December.
+        expression:
+          sql: month_name
+        datatype: String
+        dimension:
+          is_time: true
       - name: year_month
-        description: Month as text, for example 2016-11.
+        description: Year and month as text, such as 2016-12.
         expression:
           sql: year_month
         datatype: String
@@ -107,13 +246,350 @@ datasets:
           is_time: true
         ai_context:
           synonyms: ["month"]
+      - name: quarter
+        description: Quarter of the year, 1 to 4.
+        expression:
+          sql: quarter
+        datatype: Integer
+        dimension:
+          is_time: true
+        extended_metadata:
+          default_aggregation: none
+      - name: year
+        description: Calendar year.
+        expression:
+          sql: year
+        datatype: Integer
+        dimension:
+          is_time: true
+        extended_metadata:
+          default_aggregation: none
+      - name: is_weekend
+        description: True on Saturday and Sunday.
+        expression:
+          sql: is_weekend
+        datatype: Boolean
+        dimension:
+          is_time: true
+
+  - name: channels
+    source: serving.dim_channel
+    description: One row per mix of channel grouping, source, medium, campaign, keyword and ad content.
+    primary_key: [channel_key]
+    ai_context:
+      synonyms: ["marketing channels", "acquisition"]
+    fields:
+      - name: channel_key
+        description: md5 of the six channel columns.
+        expression:
+          sql: channel_key
+        datatype: String
+        extended_metadata:
+          hidden: true
+      - name: channel_grouping
+        description: Marketing channel, such as Organic Search, Direct or Referral.
+        expression:
+          sql: channel_grouping
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["channel"]
+      - name: traffic_source
+        description: Where the visit came from, such as google, (direct) or another website.
+        expression:
+          sql: traffic_source
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["source"]
+      - name: traffic_medium
+        description: Type of traffic, such as organic, cpc or referral.
+        expression:
+          sql: traffic_medium
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["medium"]
+      - name: campaign
+        description: "Marketing campaign. 'Unknown' where the source had none."
+        expression:
+          sql: campaign
+        datatype: String
+        dimension:
+          is_time: false
+      - name: keyword
+        description: "Search term. 'Unknown' where the source had none."
+        expression:
+          sql: keyword
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["search term"]
+      - name: ad_content
+        description: "Label of the ad. 'Unknown' where the source had none."
+        expression:
+          sql: ad_content
+        datatype: String
+        dimension:
+          is_time: false
+      - name: is_paid
+        description: True for Paid Search, Display and Other Advertising. Taken from the channel grouping, because most Paid Search visits have the medium (none). Affiliates count as not paid.
+        expression:
+          sql: is_paid
+        datatype: Boolean
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["paid traffic"]
+
+  - name: devices
+    source: serving.dim_device
+    description: One row per mix of device category, browser and operating system.
+    primary_key: [device_key]
+    ai_context:
+      synonyms: ["technology"]
+    fields:
+      - name: device_key
+        description: md5 of device category, browser and operating system.
+        expression:
+          sql: device_key
+        datatype: String
+        extended_metadata:
+          hidden: true
+      - name: device_category
+        description: "Type of device: desktop, mobile or tablet."
+        expression:
+          sql: device_category
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["device", "device type"]
+      - name: browser
+        description: Browser, such as Chrome or Safari.
+        expression:
+          sql: browser
+        datatype: String
+        dimension:
+          is_time: false
+      - name: operating_system
+        description: Operating system, such as Windows, Android or iOS.
+        expression:
+          sql: operating_system
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["OS"]
+      - name: is_mobile
+        description: True when the source marked this kind of device as mobile. Tablets are included.
+        expression:
+          sql: is_mobile
+        datatype: Boolean
+        dimension:
+          is_time: false
+
+  - name: geography
+    source: serving.dim_geography
+    description: One row per mix of country, region, metro and city, based on the IP address.
+    primary_key: [geography_key]
+    ai_context:
+      synonyms: ["location", "place"]
+    fields:
+      - name: geography_key
+        description: md5 of country, region, metro and city.
+        expression:
+          sql: geography_key
+        datatype: String
+        extended_metadata:
+          hidden: true
+      - name: continent
+        description: Continent of the country.
+        expression:
+          sql: continent
+        datatype: String
+        dimension:
+          is_time: false
+      - name: sub_continent
+        description: Part of the continent, such as Northern America.
+        expression:
+          sql: sub_continent
+        datatype: String
+        dimension:
+          is_time: false
+      - name: country
+        description: "Country, or 'Unknown'."
+        expression:
+          sql: country
+        datatype: String
+        dimension:
+          is_time: false
+      - name: region
+        description: "State or region. Often 'Unknown'."
+        expression:
+          sql: region
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["state"]
+      - name: metro
+        description: "Metropolitan area (a US TV market area). Often 'Unknown'."
+        expression:
+          sql: metro
+        datatype: String
+        dimension:
+          is_time: false
+      - name: city
+        description: "City. Often 'Unknown'."
+        expression:
+          sql: city
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["town"]
+
+  - name: products
+    source: serving.dim_product
+    description: One row per product code (SKU).
+    primary_key: [product_key]
+    ai_context:
+      synonyms: ["items", "merchandise"]
+    fields:
+      - name: product_key
+        description: md5 of the product code.
+        expression:
+          sql: product_key
+        datatype: String
+        extended_metadata:
+          hidden: true
+      - name: product_sku
+        description: Product code (stock keeping unit).
+        expression:
+          sql: product_sku
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["SKU", "product code"]
+      - name: product_name
+        description: "Latest name that is not 'Unknown'."
+        expression:
+          sql: product_name
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["product", "item"]
+      - name: product_group
+        description: The product without its size or colour. Codes with the same name are in one group. Use it to compare views with sales, because a product is often viewed under one code and sold under others.
+        expression:
+          sql: product_group
+        datatype: String
+        dimension:
+          is_time: false
+      - name: product_category
+        description: "One clean category per product, such as Drinkware. From the product's purchase rows, else from its product group, else the main part of the menu path on the pages."
+        expression:
+          sql: product_category
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["category"]
+      - name: product_brand
+        description: "Latest brand. 'Unknown' for almost every product."
+        expression:
+          sql: product_brand
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["brand"]
+      - name: product_size
+        description: "Size, such as SM, LG or 2T. 'No choice' when the shop offers no sizes for the product. 'Unknown' when this code was never in a checkout or purchase, the only places the source gives a size."
+        expression:
+          sql: product_size
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["size"]
+      - name: product_color
+        description: "Colour the buyer chose, such as BLUE. 'No choice' when the shop offers no colours. Clothes are 'No choice' too, because their colour is part of product_name. 'Unknown' when this code was never in a checkout or purchase."
+        expression:
+          sql: product_color
+        datatype: String
+        dimension:
+          is_time: false
+        ai_context:
+          synonyms: ["colour", "color"]
+
+  - name: product_daily
+    source: serving.agg_product_daily
+    description: One row per date and product that was viewed, added to a cart or bought that day.
+    primary_key: [session_date, product_key]
+    ai_context:
+      synonyms: ["product sales"]
+    fields:
+      - name: session_date
+        description: "Date of the visit in the shop's time zone (US Pacific). Joins to dates."
+        expression:
+          sql: session_date
+        datatype: Date
+        extended_metadata:
+          hidden: true
+      - name: product_key
+        description: The product. Joins to products.
+        expression:
+          sql: product_key
+        datatype: String
+        extended_metadata:
+          hidden: true
+      - name: product_views
+        description: Times the product page was viewed. Being shown in a list does not count.
+        expression:
+          sql: product_views
+        datatype: Integer
+        extended_metadata:
+          default_aggregation: sum
+      - name: adds_to_cart
+        description: Times the product was added to a cart. Counts the actions, not the units.
+        expression:
+          sql: adds_to_cart
+        datatype: Integer
+        extended_metadata:
+          default_aggregation: sum
+      - name: units_sold
+        description: Units bought.
+        expression:
+          sql: units_sold
+        datatype: Integer
+        extended_metadata:
+          default_aggregation: sum
+        ai_context:
+          synonyms: ["quantity sold"]
+      - name: product_revenue_usd
+        description: Product revenue in USD. Use it to compare products, not as total revenue.
+        expression:
+          sql: product_revenue_usd
+        datatype: Decimal
+        extended_metadata:
+          default_aggregation: sum
+        ai_context:
+          synonyms: ["product sales"]
 
 relationships:
   - name: sessions_to_dates
     from: sessions
     to: dates
     from_columns: [session_date]
-    to_columns: [date]
+    to_columns: [date_day]
 
 metrics:
   - name: sessions_count

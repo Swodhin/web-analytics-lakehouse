@@ -10,54 +10,149 @@
             "name": "session_key",
             "sourceColumn": "session_key",
             "dataType": "string",
-            "description": "Unique key of a session on a date.",
+            "description": "Unique key of a visit on a date.",
+            "isHidden": true,
             "isKey": true
           },
           {
             "name": "session_date",
             "sourceColumn": "session_date",
             "dataType": "dateTime",
-            "description": "Date of the session in the store's time zone (America/Los_Angeles). Joins to dates.",
-            "formatString": "yyyy-mm-dd"
+            "description": "Date of the visit in the shop's time zone (US Pacific). Joins to dates.",
+            "formatString": "yyyy-mm-dd",
+            "isHidden": true
+          },
+          {
+            "name": "visitor_key",
+            "sourceColumn": "visitor_key",
+            "dataType": "string",
+            "description": "The visitor. Users are counted from this column: different visitor IDs, never added up over days.",
+            "isHidden": true
+          },
+          {
+            "name": "channel_key",
+            "sourceColumn": "channel_key",
+            "dataType": "string",
+            "description": "The marketing channel of the visit. Joins to channels.",
+            "isHidden": true
+          },
+          {
+            "name": "device_key",
+            "sourceColumn": "device_key",
+            "dataType": "string",
+            "description": "The device of the visit. Joins to devices.",
+            "isHidden": true
+          },
+          {
+            "name": "geography_key",
+            "sourceColumn": "geography_key",
+            "dataType": "string",
+            "description": "The place the visit came from. Joins to geography.",
+            "isHidden": true
           },
           {
             "name": "is_counted_session",
             "sourceColumn": "is_counted_session",
             "dataType": "boolean",
-            "description": "True where GA counts the row as a session (totals.visits = 1)."
+            "description": "True where Google Analytics counts the visit (totals.visits = 1). Sessions counts only these rows."
           },
           {
-            "name": "channel_grouping",
-            "sourceColumn": "channel_grouping",
-            "dataType": "string",
-            "description": "Marketing channel, for example Organic Search or Referral.",
+            "name": "is_bounce",
+            "sourceColumn": "is_bounce",
+            "dataType": "boolean",
+            "description": "True when the visitor left without doing anything more."
+          },
+          {
+            "name": "is_new_visit",
+            "sourceColumn": "is_new_visit",
+            "dataType": "boolean",
+            "description": "True when this is the visitor's first visit.",
             "annotations": [
               {
                 "name": "OssieAIContext",
-                "value": "{\"synonyms\": [\"channel\", \"traffic source\"]}"
+                "value": "{\"synonyms\": [\"new visitor\"]}"
               }
             ]
           },
           {
-            "name": "device_category",
-            "sourceColumn": "device_category",
-            "dataType": "string",
-            "description": "desktop, mobile, tablet or Unknown.",
+            "name": "reached_product_view",
+            "sourceColumn": "reached_product_view",
+            "dataType": "boolean",
+            "description": "True when the visit has a product detail view."
+          },
+          {
+            "name": "reached_cart",
+            "sourceColumn": "reached_cart",
+            "dataType": "boolean",
+            "description": "True when the visit has an add to cart.",
             "annotations": [
               {
                 "name": "OssieAIContext",
-                "value": "{\"synonyms\": [\"device\"]}"
+                "value": "{\"synonyms\": [\"added to cart\"]}"
               }
             ]
           },
           {
-            "name": "country",
-            "sourceColumn": "country",
-            "dataType": "string",
-            "description": "Visitor country, or Unknown."
+            "name": "reached_checkout",
+            "sourceColumn": "reached_checkout",
+            "dataType": "boolean",
+            "description": "True when the visit has a checkout step."
+          },
+          {
+            "name": "reached_purchase",
+            "sourceColumn": "reached_purchase",
+            "dataType": "boolean",
+            "description": "True when the visit has at least one transaction.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"converted\", \"bought something\"]}"
+              }
+            ]
+          },
+          {
+            "name": "hits",
+            "sourceColumn": "hits",
+            "dataType": "int64",
+            "description": "Number of hits in the visit.",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "pageviews",
+            "sourceColumn": "pageviews",
+            "dataType": "int64",
+            "description": "Number of pages viewed in the visit.",
+            "summarizeBy": "sum",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"page views\"]}"
+              }
+            ]
+          },
+          {
+            "name": "time_on_site_seconds",
+            "sourceColumn": "time_on_site_seconds",
+            "dataType": "int64",
+            "description": "Length of the visit in seconds. 0 where the source had none.",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "transactions",
+            "sourceColumn": "transactions",
+            "dataType": "int64",
+            "description": "Google's count of purchases in the visit. One order can have several, so this is not the number of orders.",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "revenue_usd",
+            "sourceColumn": "revenue_usd",
+            "dataType": "decimal",
+            "description": "Revenue of the visit in USD. 0 when nothing was bought.",
+            "summarizeBy": "sum"
           }
         ],
-        "description": "One row per session per date, cleaned (from silver slv_sessions).",
+        "description": "One row per session (visit) per date. Total revenue always comes from here.",
         "partitions": [
           {
             "name": "sessions",
@@ -67,7 +162,7 @@
               "expression": [
                 "let",
                 "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
-                "    Data = Source{[Schema=\"serving\", Item=\"sessions\"]}[Data]",
+                "    Data = Source{[Schema=\"serving\", Item=\"fct_sessions\"]}[Data]",
                 "in",
                 "    Data"
               ]
@@ -100,38 +195,105 @@
         "name": "dates",
         "columns": [
           {
-            "name": "date",
-            "sourceColumn": "date",
+            "name": "date_day",
+            "sourceColumn": "date_day",
             "dataType": "dateTime",
-            "description": "Calendar day.",
+            "description": "The day. This is the key.",
             "formatString": "yyyy-mm-dd",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"date\", \"day\"]}"
+              }
+            ],
             "isKey": true
           },
           {
-            "name": "year",
-            "sourceColumn": "year",
-            "dataType": "int64"
+            "name": "day_of_week",
+            "sourceColumn": "day_of_week",
+            "dataType": "int64",
+            "description": "Day of the week as a number. 1 is Monday and 7 is Sunday.",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "day_name",
+            "sourceColumn": "day_name",
+            "dataType": "string",
+            "description": "Name of the day, such as Monday.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"weekday\"]}"
+              }
+            ]
+          },
+          {
+            "name": "iso_year",
+            "sourceColumn": "iso_year",
+            "dataType": "int64",
+            "description": "Year the ISO week belongs to. It can differ from year around 1 January, so use it together with iso_week.",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "iso_week",
+            "sourceColumn": "iso_week",
+            "dataType": "int64",
+            "description": "ISO week number, 1 to 53. Weeks start on Monday.",
+            "summarizeBy": "none",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"week\"]}"
+              }
+            ]
           },
           {
             "name": "month_number",
             "sourceColumn": "month_number",
             "dataType": "int64",
-            "description": "1 to 12."
+            "description": "Month, 1 to 12.",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "month_name",
+            "sourceColumn": "month_name",
+            "dataType": "string",
+            "description": "Name of the month, such as December."
           },
           {
             "name": "year_month",
             "sourceColumn": "year_month",
             "dataType": "string",
-            "description": "Month as text, for example 2016-11.",
+            "description": "Year and month as text, such as 2016-12.",
             "annotations": [
               {
                 "name": "OssieAIContext",
                 "value": "{\"synonyms\": [\"month\"]}"
               }
             ]
+          },
+          {
+            "name": "quarter",
+            "sourceColumn": "quarter",
+            "dataType": "int64",
+            "description": "Quarter of the year, 1 to 4.",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "year",
+            "sourceColumn": "year",
+            "dataType": "int64",
+            "description": "Calendar year.",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "is_weekend",
+            "sourceColumn": "is_weekend",
+            "dataType": "boolean",
+            "description": "True on Saturday and Sunday."
           }
         ],
-        "description": "One row per calendar day covered by the data. The date table for Power BI.",
+        "description": "One row per calendar day in gold. The date table for Power BI.",
         "partitions": [
           {
             "name": "dates",
@@ -141,14 +303,481 @@
               "expression": [
                 "let",
                 "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
-                "    Data = Source{[Schema=\"serving\", Item=\"dates\"]}[Data]",
+                "    Data = Source{[Schema=\"serving\", Item=\"dim_date\"]}[Data]",
                 "in",
                 "    Data"
               ]
             }
           }
         ],
+        "annotations": [
+          {
+            "name": "OssieAIContext",
+            "value": "{\"synonyms\": [\"calendar\"]}"
+          }
+        ],
         "dataCategory": "Time"
+      },
+      {
+        "name": "channels",
+        "columns": [
+          {
+            "name": "channel_key",
+            "sourceColumn": "channel_key",
+            "dataType": "string",
+            "description": "md5 of the six channel columns.",
+            "isHidden": true,
+            "isKey": true
+          },
+          {
+            "name": "channel_grouping",
+            "sourceColumn": "channel_grouping",
+            "dataType": "string",
+            "description": "Marketing channel, such as Organic Search, Direct or Referral.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"channel\"]}"
+              }
+            ]
+          },
+          {
+            "name": "traffic_source",
+            "sourceColumn": "traffic_source",
+            "dataType": "string",
+            "description": "Where the visit came from, such as google, (direct) or another website.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"source\"]}"
+              }
+            ]
+          },
+          {
+            "name": "traffic_medium",
+            "sourceColumn": "traffic_medium",
+            "dataType": "string",
+            "description": "Type of traffic, such as organic, cpc or referral.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"medium\"]}"
+              }
+            ]
+          },
+          {
+            "name": "campaign",
+            "sourceColumn": "campaign",
+            "dataType": "string",
+            "description": "Marketing campaign. 'Unknown' where the source had none."
+          },
+          {
+            "name": "keyword",
+            "sourceColumn": "keyword",
+            "dataType": "string",
+            "description": "Search term. 'Unknown' where the source had none.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"search term\"]}"
+              }
+            ]
+          },
+          {
+            "name": "ad_content",
+            "sourceColumn": "ad_content",
+            "dataType": "string",
+            "description": "Label of the ad. 'Unknown' where the source had none."
+          },
+          {
+            "name": "is_paid",
+            "sourceColumn": "is_paid",
+            "dataType": "boolean",
+            "description": "True for Paid Search, Display and Other Advertising. Taken from the channel grouping, because most Paid Search visits have the medium (none). Affiliates count as not paid.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"paid traffic\"]}"
+              }
+            ]
+          }
+        ],
+        "description": "One row per mix of channel grouping, source, medium, campaign, keyword and ad content.",
+        "partitions": [
+          {
+            "name": "channels",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
+                "    Data = Source{[Schema=\"serving\", Item=\"dim_channel\"]}[Data]",
+                "in",
+                "    Data"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "OssieAIContext",
+            "value": "{\"synonyms\": [\"marketing channels\", \"acquisition\"]}"
+          }
+        ]
+      },
+      {
+        "name": "devices",
+        "columns": [
+          {
+            "name": "device_key",
+            "sourceColumn": "device_key",
+            "dataType": "string",
+            "description": "md5 of device category, browser and operating system.",
+            "isHidden": true,
+            "isKey": true
+          },
+          {
+            "name": "device_category",
+            "sourceColumn": "device_category",
+            "dataType": "string",
+            "description": "Type of device: desktop, mobile or tablet.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"device\", \"device type\"]}"
+              }
+            ]
+          },
+          {
+            "name": "browser",
+            "sourceColumn": "browser",
+            "dataType": "string",
+            "description": "Browser, such as Chrome or Safari."
+          },
+          {
+            "name": "operating_system",
+            "sourceColumn": "operating_system",
+            "dataType": "string",
+            "description": "Operating system, such as Windows, Android or iOS.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"OS\"]}"
+              }
+            ]
+          },
+          {
+            "name": "is_mobile",
+            "sourceColumn": "is_mobile",
+            "dataType": "boolean",
+            "description": "True when the source marked this kind of device as mobile. Tablets are included."
+          }
+        ],
+        "description": "One row per mix of device category, browser and operating system.",
+        "partitions": [
+          {
+            "name": "devices",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
+                "    Data = Source{[Schema=\"serving\", Item=\"dim_device\"]}[Data]",
+                "in",
+                "    Data"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "OssieAIContext",
+            "value": "{\"synonyms\": [\"technology\"]}"
+          }
+        ]
+      },
+      {
+        "name": "geography",
+        "columns": [
+          {
+            "name": "geography_key",
+            "sourceColumn": "geography_key",
+            "dataType": "string",
+            "description": "md5 of country, region, metro and city.",
+            "isHidden": true,
+            "isKey": true
+          },
+          {
+            "name": "continent",
+            "sourceColumn": "continent",
+            "dataType": "string",
+            "description": "Continent of the country."
+          },
+          {
+            "name": "sub_continent",
+            "sourceColumn": "sub_continent",
+            "dataType": "string",
+            "description": "Part of the continent, such as Northern America."
+          },
+          {
+            "name": "country",
+            "sourceColumn": "country",
+            "dataType": "string",
+            "description": "Country, or 'Unknown'."
+          },
+          {
+            "name": "region",
+            "sourceColumn": "region",
+            "dataType": "string",
+            "description": "State or region. Often 'Unknown'.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"state\"]}"
+              }
+            ]
+          },
+          {
+            "name": "metro",
+            "sourceColumn": "metro",
+            "dataType": "string",
+            "description": "Metropolitan area (a US TV market area). Often 'Unknown'."
+          },
+          {
+            "name": "city",
+            "sourceColumn": "city",
+            "dataType": "string",
+            "description": "City. Often 'Unknown'.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"town\"]}"
+              }
+            ]
+          }
+        ],
+        "description": "One row per mix of country, region, metro and city, based on the IP address.",
+        "partitions": [
+          {
+            "name": "geography",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
+                "    Data = Source{[Schema=\"serving\", Item=\"dim_geography\"]}[Data]",
+                "in",
+                "    Data"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "OssieAIContext",
+            "value": "{\"synonyms\": [\"location\", \"place\"]}"
+          }
+        ]
+      },
+      {
+        "name": "products",
+        "columns": [
+          {
+            "name": "product_key",
+            "sourceColumn": "product_key",
+            "dataType": "string",
+            "description": "md5 of the product code.",
+            "isHidden": true,
+            "isKey": true
+          },
+          {
+            "name": "product_sku",
+            "sourceColumn": "product_sku",
+            "dataType": "string",
+            "description": "Product code (stock keeping unit).",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"SKU\", \"product code\"]}"
+              }
+            ]
+          },
+          {
+            "name": "product_name",
+            "sourceColumn": "product_name",
+            "dataType": "string",
+            "description": "Latest name that is not 'Unknown'.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product\", \"item\"]}"
+              }
+            ]
+          },
+          {
+            "name": "product_group",
+            "sourceColumn": "product_group",
+            "dataType": "string",
+            "description": "The product without its size or colour. Codes with the same name are in one group. Use it to compare views with sales, because a product is often viewed under one code and sold under others."
+          },
+          {
+            "name": "product_category",
+            "sourceColumn": "product_category",
+            "dataType": "string",
+            "description": "One clean category per product, such as Drinkware. From the product's purchase rows, else from its product group, else the main part of the menu path on the pages.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"category\"]}"
+              }
+            ]
+          },
+          {
+            "name": "product_brand",
+            "sourceColumn": "product_brand",
+            "dataType": "string",
+            "description": "Latest brand. 'Unknown' for almost every product.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"brand\"]}"
+              }
+            ]
+          },
+          {
+            "name": "product_size",
+            "sourceColumn": "product_size",
+            "dataType": "string",
+            "description": "Size, such as SM, LG or 2T. 'No choice' when the shop offers no sizes for the product. 'Unknown' when this code was never in a checkout or purchase, the only places the source gives a size.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"size\"]}"
+              }
+            ]
+          },
+          {
+            "name": "product_color",
+            "sourceColumn": "product_color",
+            "dataType": "string",
+            "description": "Colour the buyer chose, such as BLUE. 'No choice' when the shop offers no colours. Clothes are 'No choice' too, because their colour is part of product_name. 'Unknown' when this code was never in a checkout or purchase.",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"colour\", \"color\"]}"
+              }
+            ]
+          }
+        ],
+        "description": "One row per product code (SKU).",
+        "partitions": [
+          {
+            "name": "products",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
+                "    Data = Source{[Schema=\"serving\", Item=\"dim_product\"]}[Data]",
+                "in",
+                "    Data"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "OssieAIContext",
+            "value": "{\"synonyms\": [\"items\", \"merchandise\"]}"
+          }
+        ]
+      },
+      {
+        "name": "product_daily",
+        "columns": [
+          {
+            "name": "session_date",
+            "sourceColumn": "session_date",
+            "dataType": "dateTime",
+            "description": "Date of the visit in the shop's time zone (US Pacific). Joins to dates.",
+            "formatString": "yyyy-mm-dd",
+            "isHidden": true
+          },
+          {
+            "name": "product_key",
+            "sourceColumn": "product_key",
+            "dataType": "string",
+            "description": "The product. Joins to products.",
+            "isHidden": true
+          },
+          {
+            "name": "product_views",
+            "sourceColumn": "product_views",
+            "dataType": "int64",
+            "description": "Times the product page was viewed. Being shown in a list does not count.",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "adds_to_cart",
+            "sourceColumn": "adds_to_cart",
+            "dataType": "int64",
+            "description": "Times the product was added to a cart. Counts the actions, not the units.",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "units_sold",
+            "sourceColumn": "units_sold",
+            "dataType": "int64",
+            "description": "Units bought.",
+            "summarizeBy": "sum",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"quantity sold\"]}"
+              }
+            ]
+          },
+          {
+            "name": "product_revenue_usd",
+            "sourceColumn": "product_revenue_usd",
+            "dataType": "decimal",
+            "description": "Product revenue in USD. Use it to compare products, not as total revenue.",
+            "summarizeBy": "sum",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product sales\"]}"
+              }
+            ]
+          }
+        ],
+        "description": "One row per date and product that was viewed, added to a cart or bought that day.",
+        "partitions": [
+          {
+            "name": "product_daily",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PostgresServer, PostgresDatabase),",
+                "    Data = Source{[Schema=\"serving\", Item=\"agg_product_daily\"]}[Data]",
+                "in",
+                "    Data"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "OssieAIContext",
+            "value": "{\"synonyms\": [\"product sales\"]}"
+          }
+        ]
       }
     ],
     "expressions": [
@@ -170,7 +799,7 @@
         "fromTable": "sessions",
         "fromColumn": "session_date",
         "toTable": "dates",
-        "toColumn": "date"
+        "toColumn": "date_day"
       }
     ],
     "culture": "en-US",

@@ -7,27 +7,40 @@ post-processing that makes the output usable in Power BI Desktop.
 import pytest
 import yaml
 
+from ingestion.settings import ROOT
 from semantic import build_powerbi as build
-from semantic.publish_serving import OSSIE_MODEL, metric_queries
+from semantic.publish_serving import OSSIE_MODEL, metric_queries, published_tables
 
 
 @pytest.fixture(scope="module")
 def bim() -> dict:
-    return build.post_process(build.run_converter(build.OSSIE_MODEL))
+    return build.post_process(build.run_converter(build.OSSIE_MODEL), build.source_tables(build.OSSIE_MODEL))
 
 
 def tables(bim: dict) -> dict:
     return {t["name"]: t for t in bim["model"]["tables"]}
 
 
-def test_converter_keeps_both_tables_the_join_and_the_metric(bim):
-    assert set(tables(bim)) == {"sessions", "dates"}
+# Dataset name in the Ossie model -> gold table it is a copy of.
+GOLD_TABLES = {
+    "sessions": "fct_sessions",
+    "dates": "dim_date",
+    "channels": "dim_channel",
+    "devices": "dim_device",
+    "geography": "dim_geography",
+    "products": "dim_product",
+    "product_daily": "agg_product_daily",
+}
+
+
+def test_converter_keeps_the_tables_the_join_and_the_metric(bim):
+    assert set(tables(bim)) == set(GOLD_TABLES)
     (rel,) = bim["model"]["relationships"]
     assert (rel["fromTable"], rel["fromColumn"], rel["toTable"], rel["toColumn"]) == (
         "sessions",
         "session_date",
         "dates",
-        "date",
+        "date_day",
     )
     (measure,) = tables(bim)["sessions"]["measures"]
     assert measure["name"] == "sessions_count"
@@ -40,7 +53,7 @@ def test_every_table_reads_postgres_serving_in_import_mode(bim):
         assert partition["mode"] == "import"
         m = "\n".join(partition["source"]["expression"])
         assert "PostgreSQL.Database(PostgresServer, PostgresDatabase)" in m
-        assert f'Schema="serving", Item="{table["name"]}"' in m
+        assert f'Schema="serving", Item="{GOLD_TABLES[table["name"]]}"' in m
 
 
 def test_placeholder_fabric_source_is_gone(bim):
@@ -53,7 +66,7 @@ def test_dates_is_the_date_table(bim):
     dates = tables(bim)["dates"]
     assert dates["dataCategory"] == "Time"
     (key,) = [c for c in dates["columns"] if c.get("isKey")]
-    assert key["name"] == "date"
+    assert key["name"] == "date_day"
     assert key["dataType"] == "dateTime"
 
 
@@ -73,8 +86,26 @@ def test_metric_sql_comes_from_ossie():
     queries = metric_queries(model)
     assert queries == {
         "sessions_count": "SELECT SUM(CASE WHEN sessions.is_counted_session THEN 1 ELSE 0 END) "
-        "FROM serving.sessions AS sessions"
+        "FROM serving.fct_sessions AS sessions"
     }
+
+
+def test_every_listed_column_exists_and_is_described_in_gold():
+    """A dataset may only list columns that the gold model documents."""
+    model = yaml.safe_load(OSSIE_MODEL.read_text(encoding="utf-8"))
+    published = published_tables(model)
+    assert set(published) == set(GOLD_TABLES.values())
+    for table, columns in published.items():
+        gold = yaml.safe_load((ROOT / "dbt/models/gold" / f"{table}.yml").read_text(encoding="utf-8"))
+        documented = {c["name"] for c in gold["models"][0]["columns"]}
+        assert set(columns) <= documented, table
+
+
+def test_keys_are_hidden_from_reports(bim):
+    for table in tables(bim).values():
+        for column in table["columns"]:
+            if column["name"].endswith("_key"):
+                assert column.get("isHidden"), f"{table['name']}.{column['name']}"
 
 
 def test_every_metric_has_sql_and_dax():
