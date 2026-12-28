@@ -223,7 +223,7 @@ Check the task list first: a run in synthetic mode replaces real rows for that
 date with sample rows. If a run fails with `Reauthentication is needed`, sign
 in again and run `docker compose up -d --wait --force-recreate`.
 
-## Semantic layer and Power BI (week-1 spike)
+## Semantic layer and Power BI
 
 All business definitions (tables, joins, metrics) live in one file,
 `semantic/ga_analytics.ossie.yaml`. Power BI and, later, the AI analyst read

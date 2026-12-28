@@ -25,7 +25,7 @@ Power BI has no DuckLake connector, so the tables are copied into the
 `serving` schema of the `ducklake` Postgres database, which Power BI reads
 with its built-in PostgreSQL connector.
 
-## Week-1 test: open the generated model in Power BI Desktop (Windows)
+## Test: open the generated model in Power BI Desktop (Windows)
 
 **Once:** install Power BI Desktop from the Microsoft Store. If your version
 still has *File > Options and settings > Options > Preview features > Power BI
@@ -53,7 +53,8 @@ docker compose up -d --wait
 .\.venv\Scripts\python.exe -m semantic.build_powerbi
 ```
 
-`publish_serving` ends with a line like `sessions_count = 85`. Note that number.
+`publish_serving` ends with one line per metric, such as `sessions_count = 79124`.
+Note those numbers.
 
 Then in Power BI Desktop:
 
@@ -62,11 +63,10 @@ Then in Power BI Desktop:
    **Database**, user `ducklake`, password = `DUCKLAKE_DB_PASSWORD` from your
    `.env`. If it says the server does not support encryption, click **OK**
    to connect without it (the database is on your own laptop).
-3. On the empty *Overview* page, add a **Card** visual and drag
-   `sessions_count` (folder *Metrics*, table *sessions*) onto it.
-4. **It works if the card shows the same number `publish_serving` printed.**
-   Drag `dates > year_month` into the card's filter or build a table with
-   `year_month` and `sessions_count` to see it by month.
+3. On the empty *Overview* page, add a **Table** visual and tick every metric
+   (folder *Metrics*, table *sessions*).
+4. **It works if the table shows the same numbers `publish_serving` printed.**
+   Tick `channels > channel_grouping` too, to test a join.
 5. Close Desktop **without saving** for this test. Saving rewrites
    `model.bim` in Desktop's own format, and CI would then report drift. If you
    saved by accident: `git checkout -- powerbi`.
