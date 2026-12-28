@@ -287,6 +287,13 @@ are rebuilt on every run. The variable `gold_end_date` in
   product appears under many menus. `product_category` is the category from the
   product's purchase rows, else from another code in its product group, else the
   main part of the menu path seen most often. The original paths stay in silver.
+- *The same purchase twice in one order counts twice.* 39 orders in the source
+  year have a purchase with the same items and amount more than once: 74 extra
+  purchases, $4,568. Each time the customer added to the cart and went through
+  checkout again in between, so they look like real second purchases. We cannot
+  be fully sure, because they share one order ID. Google counts them too. When
+  only the confirmation page is recorded again, that hit has no revenue, and
+  `fct_transactions` leaves it out. 1 to 7 December has no such orders.
 - *Two Airflow tasks.* Gold runs only if silver and its tests passed. The
   silver task uses `--indirect-selection buildable`, which leaves out tests that
   also read gold; they would fail while gold is still waiting for its turn.
