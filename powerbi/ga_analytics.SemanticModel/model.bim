@@ -188,6 +188,96 @@
             ],
             "displayFolder": "Metrics",
             "formatString": "#,0"
+          },
+          {
+            "name": "users",
+            "expression": "DISTINCTCOUNT(sessions[visitor_key])",
+            "description": "Number of different visitor IDs. An ID is a browser, not a person: someone who visits on a phone and a laptop counts as 2 users. Never add up users over days, because a visitor who comes back is still one user.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"visitors\", \"unique visitors\", \"number of users\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "bounce_rate",
+            "expression": [
+              "VAR all_sessions = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE())",
+              "VAR bounced = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[is_bounce] = TRUE())",
+              "RETURN IF(all_sessions > 0, DIVIDE(bounced + 0, all_sessions))"
+            ],
+            "description": "Bounced sessions divided by sessions, from 0 to 1. A bounce is a visit that Google Analytics marked as leaving without doing anything more.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"bounces\", \"bounce percentage\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "conversion_rate",
+            "expression": [
+              "VAR all_sessions = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE())",
+              "VAR bought = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_purchase] = TRUE())",
+              "RETURN IF(all_sessions > 0, DIVIDE(bought + 0, all_sessions))"
+            ],
+            "description": "Sessions with at least one transaction divided by sessions, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"conversion\", \"purchase rate\", \"share of visits that buy\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "revenue",
+            "expression": "SUM(sessions[revenue_usd])",
+            "description": "Total revenue in USD, added up from sessions. Never add up revenue from products or orders instead: those totals are slightly different.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sales\", \"total revenue\", \"turnover\", \"income\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "$#,0.00"
+          },
+          {
+            "name": "average_order_value",
+            "expression": "DIVIDE(SUM(sessions[revenue_usd]), SUM(sessions[transactions]))",
+            "description": "Revenue divided by transactions, in USD. Transactions are Google's count of purchases, not the number of order IDs.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"AOV\", \"average purchase\", \"revenue per transaction\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "$#,0.00"
+          },
+          {
+            "name": "cart_abandonment",
+            "expression": [
+              "VAR carts = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE())",
+              "VAR bought = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE(), sessions[reached_purchase] = TRUE())",
+              "RETURN IF(carts > 0, 1 - DIVIDE(bought + 0, carts))"
+            ],
+            "description": "1 - (sessions with an add to cart and a purchase in the same session) / (sessions with an add to cart), from 0 to 1. Purchases in sessions with no recorded add to cart are excluded.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"cart abandonment rate\", \"abandoned carts\", \"carts not bought\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.00%"
           }
         ]
       },

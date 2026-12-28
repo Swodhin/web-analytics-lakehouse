@@ -624,6 +624,9 @@ relationships:
     from_columns: [product_key]
     to_columns: [product_key]
 
+# All seven metrics read only the sessions table. A rate is blank when the
+# count it divides by is 0. Rates and users must be calculated again for every
+# period or group: daily values cannot be added or averaged.
 metrics:
   - name: sessions_count
     description: >
@@ -636,3 +639,92 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE())
+
+  - name: users
+    description: >
+      Number of different visitor IDs. An ID is a browser, not a person:
+      someone who visits on a phone and a laptop counts as 2 users. Never add
+      up users over days, because a visitor who comes back is still one user.
+    ai_context:
+      synonyms: ["visitors", "unique visitors", "number of users"]
+    expression:
+      sql: COUNT(DISTINCT sessions.visitor_key)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DISTINCTCOUNT(sessions[visitor_key])
+
+  - name: bounce_rate
+    description: >
+      Bounced sessions divided by sessions, from 0 to 1. A bounce is a visit
+      that Google Analytics marked as leaving without doing anything more.
+    ai_context:
+      synonyms: ["bounces", "bounce percentage"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.is_bounce THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR all_sessions = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE())
+            VAR bounced = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[is_bounce] = TRUE())
+            RETURN IF(all_sessions > 0, DIVIDE(bounced + 0, all_sessions))
+
+  - name: conversion_rate
+    description: >
+      Sessions with at least one transaction divided by sessions, from 0 to 1.
+    ai_context:
+      synonyms: ["conversion", "purchase rate", "share of visits that buy"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_purchase THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR all_sessions = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE())
+            VAR bought = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_purchase] = TRUE())
+            RETURN IF(all_sessions > 0, DIVIDE(bought + 0, all_sessions))
+
+  - name: revenue
+    description: >
+      Total revenue in USD, added up from sessions. Never add up revenue from
+      products or orders instead: those totals are slightly different.
+    ai_context:
+      synonyms: ["sales", "total revenue", "turnover", "income"]
+    expression:
+      sql: SUM(sessions.revenue_usd)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: SUM(sessions[revenue_usd])
+
+  - name: average_order_value
+    description: >
+      Revenue divided by transactions, in USD. Transactions are Google's count
+      of purchases, not the number of order IDs.
+    ai_context:
+      synonyms: ["AOV", "average purchase", "revenue per transaction"]
+    expression:
+      sql: 1.0 * SUM(sessions.revenue_usd) / NULLIF(SUM(sessions.transactions), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(SUM(sessions[revenue_usd]), SUM(sessions[transactions]))
+
+  - name: cart_abandonment
+    description: >
+      1 - (sessions with an add to cart and a purchase in the same session) /
+      (sessions with an add to cart), from 0 to 1. Purchases in sessions with
+      no recorded add to cart are excluded.
+    ai_context:
+      synonyms: ["cart abandonment rate", "abandoned carts", "carts not bought"]
+    expression:
+      sql: >-
+        1 - 1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_cart
+        AND sessions.reached_purchase THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_cart THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR carts = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE())
+            VAR bought = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE(), sessions[reached_purchase] = TRUE())
+            RETURN IF(carts > 0, 1 - DIVIDE(bought + 0, carts))

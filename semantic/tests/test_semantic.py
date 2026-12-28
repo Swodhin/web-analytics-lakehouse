@@ -55,10 +55,21 @@ def test_filters_flow_one_way(bim):
         assert r.get("isActive", True)
 
 
-def test_sessions_keep_their_metric(bim):
-    (measure,) = tables(bim)["sessions"]["measures"]
-    assert measure["name"] == "sessions_count"
-    assert "COUNTROWS(sessions)" in measure["expression"]
+def measures(bim: dict) -> dict:
+    return {m["name"]: m for m in tables(bim)["sessions"]["measures"]}
+
+
+def test_all_seven_metrics_become_measures(bim):
+    assert set(measures(bim)) == {
+        "sessions_count",
+        "users",
+        "bounce_rate",
+        "conversion_rate",
+        "revenue",
+        "average_order_value",
+        "cart_abandonment",
+    }
+    assert "COUNTROWS(sessions)" in str(measures(bim)["sessions_count"]["expression"])
 
 
 def test_every_table_reads_postgres_serving_in_import_mode(bim):
@@ -85,9 +96,9 @@ def test_dates_is_the_date_table(bim):
 
 
 def test_measures_are_formatted_and_grouped(bim):
-    (measure,) = tables(bim)["sessions"]["measures"]
-    assert measure["formatString"] == "#,0"
-    assert measure["displayFolder"] == "Metrics"
+    for name, measure in measures(bim).items():
+        assert measure["formatString"] == build.MEASURE_FORMATS[name]
+        assert measure["displayFolder"] == "Metrics"
 
 
 def test_committed_model_is_up_to_date(bim):
@@ -98,10 +109,46 @@ def test_committed_model_is_up_to_date(bim):
 def test_metric_sql_comes_from_ossie():
     model = yaml.safe_load(OSSIE_MODEL.read_text(encoding="utf-8"))
     queries = metric_queries(model)
-    assert queries == {
-        "sessions_count": "SELECT SUM(CASE WHEN sessions.is_counted_session THEN 1 ELSE 0 END) "
-        "FROM serving.fct_sessions AS sessions"
+    assert queries["revenue"] == "SELECT SUM(sessions.revenue_usd) FROM serving.fct_sessions AS sessions"
+
+
+SESSIONS = """
+    (VALUES ('ann', true, true,  false, false, 0, 0.00),
+            ('ann', true, false, true,  true,  2, 30.00),
+            ('bob', true, false, true,  false, 0, 0.00),
+            ('cat', true, false, false, true,  1, 15.00))
+    AS sessions(visitor_key, is_counted_session, is_bounce, reached_cart, reached_purchase,
+                transactions, revenue_usd)
+"""
+
+
+def metric_values(rows: str) -> dict:
+    """Every metric's SQL, run by DuckDB on a few made-up sessions."""
+    duckdb = pytest.importorskip("duckdb")
+    model = yaml.safe_load(OSSIE_MODEL.read_text(encoding="utf-8"))
+    return {
+        m["name"]: duckdb.sql(f"SELECT {m['expression']['sql']} FROM {rows}").fetchone()[0]  # noqa: S608 (own YAML)
+        for m in model["metrics"]
     }
+
+
+def test_metric_sql_gives_the_right_numbers():
+    """Four visits by three visitors: one bounce, two purchases, two carts of which one was bought."""
+    assert {name: float(value) for name, value in metric_values(SESSIONS).items()} == {
+        "sessions_count": 4,
+        "users": 3,
+        "bounce_rate": 0.25,
+        "conversion_rate": 0.5,
+        "revenue": 45,
+        "average_order_value": 15,
+        "cart_abandonment": 0.5,
+    }
+
+
+def test_rates_are_blank_when_there_is_nothing_to_divide_by():
+    values = metric_values(f"(SELECT * FROM {SESSIONS} WHERE false) AS sessions")  # noqa: S608 (fixed text)
+    for name in ("bounce_rate", "conversion_rate", "average_order_value", "cart_abandonment"):
+        assert values[name] is None, name
 
 
 def test_every_listed_column_exists_and_is_described_in_gold():

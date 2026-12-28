@@ -52,7 +52,15 @@ SERVING_SCHEMA = "serving"
 
 DATE_TABLE = "dates"
 DATE_COLUMN = "date_day"
-MEASURE_FORMATS = {"sessions_count": "#,0"}
+MEASURE_FORMATS = {
+    "sessions_count": "#,0",
+    "users": "#,0",
+    "bounce_rate": "0.00%",
+    "conversion_rate": "0.00%",
+    "revenue": "$#,0.00",
+    "average_order_value": "$#,0.00",
+    "cart_abandonment": "0.00%",
+}
 MEASURE_FOLDER = "Metrics"
 
 # Converter messages we know about and fix below. Anything else fails the build.
