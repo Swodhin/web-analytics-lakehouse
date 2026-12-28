@@ -22,7 +22,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: [Accessories, Android, Apparel, Backpacks, Bags, Bottles, Drinkware, Electronics, Gift Cards, Google, Headgear, Housewares, Lifestyle, More Bags, Notebooks & Journals, Office, Waze, Unknown]
+                values: [Accessories, Android, Apparel, Backpacks, Bags, Bottles, Drinkware, Electronics, Fun, Gift Cards, Google, Headgear, Housewares, Lifestyle, More Bags, Notebooks & Journals, Office, Tumblers, Waze, Unknown]
       - name: product_brand
         description: "Latest brand. 'Unknown' for every product in the first week checked, because the source had none."
         data_tests: [not_null]

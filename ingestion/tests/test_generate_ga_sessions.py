@@ -109,3 +109,14 @@ def test_write_range_writes_one_file_per_day(tmp_path):
         "ga_sessions_20170301.parquet",
     ]
     assert pq.read_schema(files[0]).equals(gen.SCHEMA)
+
+
+def test_only_orders_have_a_clean_category(week):
+    """Like the source: menu paths on pages, one clean name on checkout and purchase rows."""
+    categories = {True: set(), False: set()}
+    for s in week.to_pylist():
+        for h in s["hits"]:
+            in_order = h["eCommerceAction"]["action_type"] in (gen.ACT_CHECKOUT, gen.ACT_PURCHASE)
+            categories[in_order].update(p["v2ProductCategory"] for p in h["product"])
+    assert categories[True] and not any("/" in c for c in categories[True])
+    assert any(c.startswith("Home/") for c in categories[False])
