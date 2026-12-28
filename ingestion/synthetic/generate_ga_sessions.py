@@ -320,12 +320,24 @@ def _page(path: str, title: str) -> dict:
     return {"pagePath": path, "hostname": HOSTNAME, "pageTitle": title, "pagePathLevel1": level1}
 
 
+def _order_category(menu_path: str) -> str:
+    """The category as the source writes it on checkout and purchase rows.
+
+    Pages have a menu path ("Home/Drinkware/Mugs and Cups/"), orders one clean
+    name ("Drinkware"). Nest products have none, and "${...}" stays unfilled.
+    """
+    if menu_path.startswith("Home/"):
+        return menu_path.split("/")[1]
+    return menu_path if menu_path.startswith("${") else NOT_SET
+
+
 def _product(
     sku_row: tuple,
     *,
     impression: bool,
     qty: int | None = None,
     revenue: bool = False,
+    in_order: bool = False,
     list_name: str | None = None,
     position: int | None = None,
 ) -> dict:
@@ -334,7 +346,7 @@ def _product(
     return {
         "productSKU": sku,
         "v2ProductName": name,
-        "v2ProductCategory": category,
+        "v2ProductCategory": _order_category(category) if in_order else category,
         "productVariant": NOT_SET,
         "productBrand": NOT_SET,
         "productRevenue": price_micros * qty if (revenue and qty) else None,
@@ -443,7 +455,7 @@ def _build_session(rng: random.Random, day: date, index: int) -> _Session:
                     add_hit(
                         _page("/yourinfo.html", "Checkout Your Information"),
                         ACT_CHECKOUT,
-                        [_product(viewed, impression=False, qty=qty)],
+                        [_product(viewed, impression=False, qty=qty, in_order=True)],
                     )
                     if rng.random() < 0.6:  # purchase
                         purchased = True
@@ -454,7 +466,7 @@ def _build_session(rng: random.Random, day: date, index: int) -> _Session:
                         add_hit(
                             _page("/ordercompleted.html", "Checkout Confirmation"),
                             ACT_PURCHASE,
-                            [_product(viewed, impression=False, qty=qty, revenue=True)],
+                            [_product(viewed, impression=False, qty=qty, revenue=True, in_order=True)],
                             transaction={
                                 "transactionId": f"ORD{day:%Y%m%d}{index:05d}",
                                 "transactionRevenue": order_value,

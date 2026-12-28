@@ -282,6 +282,11 @@ are rebuilt on every run. The variable `gold_end_date` in
   code and a sale under the code of the size or colour, so views and sales are
   often on different codes. `product_group` is the tidied product name, without
   the product's own size or colour. The table still has one row per code.
+- *One clean category per product.* The source has a clean category only on
+  checkout and purchase rows; other rows have the menu path of the page, and one
+  product appears under many menus. `product_category` is the category from the
+  product's purchase rows, else from another code in its product group, else the
+  main part of the menu path seen most often. The original paths stay in silver.
 - *Two Airflow tasks.* Gold runs only if silver and its tests passed. The
   silver task uses `--indirect-selection buildable`, which leaves out tests that
   also read gold; they would fail while gold is still waiting for its turn.

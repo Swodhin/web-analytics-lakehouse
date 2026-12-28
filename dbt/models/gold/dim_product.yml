@@ -17,8 +17,12 @@ models:
         description: "The product without its size or colour. Codes with the same name are in one group. Use it to compare views with sales, because a product is often viewed under one code and sold under others."
         data_tests: [not_null]
       - name: product_category
-        description: "Latest category path. Many products are shown under several categories, so this is only one of them."
-        data_tests: [not_null]
+        description: "One clean category per product, such as Drinkware. From the product's purchase rows, else from its product group, else the main part of the menu path on the pages."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Accessories, Android, Apparel, Backpacks, Bags, Bottles, Drinkware, Electronics, Fun, Gift Cards, Google, Headgear, Housewares, Lifestyle, More Bags, Notebooks & Journals, Office, Tumblers, Waze, Unknown]
       - name: product_brand
         description: "Latest brand. 'Unknown' for every product in the first week checked, because the source had none."
         data_tests: [not_null]
