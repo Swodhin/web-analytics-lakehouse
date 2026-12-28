@@ -12,9 +12,9 @@ clean-targets: ["target", "dbt_packages"]
 
 vars:
   # The last date gold is built for. Silver already holds all of December 2016,
-  # but gold stops here until this week is approved. To build more days, move
+  # and gold is built for all of it. To build more days, load them, then move
   # this date and run gold again. null means every date in silver.
-  gold_end_date: "2016-12-07"
+  gold_end_date: "2016-12-31"
 
 models:
   ga_lakehouse:

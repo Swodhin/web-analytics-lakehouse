@@ -164,7 +164,7 @@ Total revenue always comes from `fct_sessions`. The facts load by date, and the
 other tables are small and rebuilt on each run.
 
 **Gold stops at a date.** `gold_end_date` in `dbt/dbt_project.yml` is the last
-day gold is built for, now 7 December 2016. To add more days, move that date and
+day gold is built for, now 31 December 2016. To add more days, move that date and
 run gold again. It adds the missing days by itself.
 
 To build only gold by hand, and to compare it with BigQuery (PowerShell):
