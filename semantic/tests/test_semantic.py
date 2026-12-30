@@ -36,7 +36,7 @@ GOLD_TABLES = {
 
 
 def test_converter_keeps_the_tables_the_joins_and_the_metric(bim):
-    assert set(tables(bim)) == set(GOLD_TABLES)
+    assert set(tables(bim)) == set(GOLD_TABLES) | {build.COMPARISON_TABLE}
     joins = {
         (r["fromTable"], r["fromColumn"], r["toTable"], r["toColumn"]) for r in bim["model"]["relationships"]
     }
@@ -61,8 +61,15 @@ def measures(bim: dict) -> dict:
     return {m["name"]: m for m in tables(bim)["sessions"]["measures"]}
 
 
-def test_all_seven_metrics_become_measures(bim):
-    assert set(measures(bim)) == {
+COMPARISON_METRICS = {
+    f"{metric}_{suffix}"
+    for metric in ("sessions", "purchases", "revenue", "conversion_rate", "bounce_rate")
+    for suffix in ("this_month", "previous_month", "change")
+}
+
+
+def test_every_metric_becomes_a_measure(bim):
+    assert set(measures(bim)) == COMPARISON_METRICS | {
         "sessions_count",
         "users",
         "bounce_rate",
@@ -70,12 +77,15 @@ def test_all_seven_metrics_become_measures(bim):
         "revenue",
         "average_order_value",
         "cart_abandonment",
+        "purchases",
     }
     assert "COUNTROWS(sessions)" in str(measures(bim)["sessions_count"]["expression"])
 
 
 def test_every_table_reads_postgres_serving_in_import_mode(bim):
     for table in bim["model"]["tables"]:
+        if table["name"] == build.COMPARISON_TABLE:
+            continue  # row names only, no data
         (partition,) = table["partitions"]
         assert partition["mode"] == "import"
         m = "\n".join(partition["source"]["expression"])
@@ -100,7 +110,7 @@ def test_dates_is_the_date_table(bim):
 def test_measures_are_formatted_and_grouped(bim):
     for name, measure in measures(bim).items():
         assert measure["formatString"] == build.MEASURE_FORMATS[name]
-        assert measure["displayFolder"] == "Metrics"
+        assert measure["displayFolder"] == ("Month comparison" if name in COMPARISON_METRICS else "Metrics")
 
 
 def test_committed_model_is_up_to_date(bim):
@@ -115,28 +125,30 @@ def test_metric_sql_comes_from_ossie():
 
 
 SESSIONS = """
-    (VALUES ('ann', true, true,  false, false, 0, 0.00),
-            ('ann', true, false, true,  true,  2, 30.00),
-            ('bob', true, false, true,  false, 0, 0.00),
-            ('cat', true, false, false, true,  1, 15.00))
-    AS sessions(visitor_key, is_counted_session, is_bounce, reached_cart, reached_purchase,
+    (VALUES (DATE '2016-12-01', 'ann', true, true,  false, false, 0, 0.00),
+            (DATE '2016-12-31', 'ann', true, false, true,  true,  2, 30.00),
+            (DATE '2017-01-01', 'bob', true, false, true,  false, 0, 0.00),
+            (DATE '2017-01-31', 'cat', true, false, false, true,  1, 15.00))
+    AS sessions(session_date, visitor_key, is_counted_session, is_bounce, reached_cart, reached_purchase,
                 transactions, revenue_usd)
 """
 
 
-def metric_values(rows: str) -> dict:
+def metric_values(where: str = "true") -> dict:
     """Every metric's SQL, run by DuckDB on a few made-up sessions."""
     duckdb = pytest.importorskip("duckdb")
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA serving")
+    con.execute(f"CREATE TABLE serving.fct_sessions AS SELECT * FROM {SESSIONS} WHERE {where}")  # noqa: S608
     model = yaml.safe_load(OSSIE_MODEL.read_text(encoding="utf-8"))
-    return {
-        m["name"]: duckdb.sql(f"SELECT {m['expression']['sql']} FROM {rows}").fetchone()[0]  # noqa: S608 (own YAML)
-        for m in model["metrics"]
-    }
+    values = {name: con.execute(sql).fetchone()[0] for name, sql in metric_queries(model).items()}
+    return {name: None if value is None else float(value) for name, value in values.items()}
 
 
 def test_metric_sql_gives_the_right_numbers():
     """Four visits by three visitors: one bounce, two purchases, two carts of which one was bought."""
-    assert {name: float(value) for name, value in metric_values(SESSIONS).items()} == {
+    values = metric_values()
+    assert {name: value for name, value in values.items() if name not in COMPARISON_METRICS} == {
         "sessions_count": 4,
         "users": 3,
         "bounce_rate": 0.25,
@@ -144,11 +156,45 @@ def test_metric_sql_gives_the_right_numbers():
         "revenue": 45,
         "average_order_value": 15,
         "cart_abandonment": 0.5,
+        "purchases": 3,
     }
 
 
+def test_month_comparison_sql_works_across_new_year():
+    """January 2017 against December 2016: two visits in each month."""
+    values = metric_values()
+    columns = ("previous_month", "this_month", "change")
+    assert {
+        metric: tuple(values[f"{metric}_{c}"] for c in columns)
+        for metric in ("sessions", "purchases", "revenue", "conversion_rate", "bounce_rate")
+    } == {
+        "sessions": (2, 2, 0),
+        "purchases": (2, 1, -0.5),
+        "revenue": (30, 15, -0.5),
+        "conversion_rate": (0.5, 0.5, 0),
+        "bounce_rate": (0.5, 0, -0.5),
+    }
+
+
+def test_month_comparison_is_blank_without_the_month_before():
+    values = metric_values("session_date < DATE '2017-01-01'")
+    for metric in ("sessions", "purchases", "revenue", "conversion_rate", "bounce_rate"):
+        assert values[f"{metric}_this_month"] is not None, metric
+        assert values[f"{metric}_previous_month"] is None, metric
+        assert values[f"{metric}_change"] is None, metric
+
+
+def test_comparison_table_only_uses_ossie_metrics(bim):
+    """The table's measures pick and format metrics. They must not calculate anything new."""
+    text = str(tables(bim)[build.COMPARISON_TABLE]["measures"])
+    for metric in COMPARISON_METRICS:
+        assert f"[{metric}]" in text, metric
+    for function in ("CALCULATE", "SUM(", "COUNT", "DIVIDE"):
+        assert function not in text, function
+
+
 def test_rates_are_blank_when_there_is_nothing_to_divide_by():
-    values = metric_values(f"(SELECT * FROM {SESSIONS} WHERE false) AS sessions")  # noqa: S608 (fixed text)
+    values = metric_values("false")
     for name in ("bounce_rate", "conversion_rate", "average_order_value", "cart_abandonment"):
         assert values[name] is None, name
 

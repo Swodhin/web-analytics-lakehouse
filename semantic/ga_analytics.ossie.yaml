@@ -624,7 +624,7 @@ relationships:
     from_columns: [product_key]
     to_columns: [product_key]
 
-# All seven metrics read only the sessions table. A rate is blank when the
+# Every metric reads only the sessions table. A rate is blank when the
 # count it divides by is 0. Rates and users must be calculated again for every
 # period or group: daily values cannot be added or averaged.
 metrics:
@@ -728,3 +728,278 @@ metrics:
             VAR carts = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE())
             VAR bought = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE(), sessions[reached_purchase] = TRUE())
             RETURN IF(carts > 0, 1 - DIVIDE(bought + 0, carts))
+
+  - name: purchases
+    description: >
+      Number of purchases: Google's count of transactions. This is the count
+      average_order_value divides by. It is not the number of order IDs, and a
+      session with two purchases counts twice here but once in conversion_rate.
+    ai_context:
+      synonyms: ["transactions", "number of purchases"]
+    expression:
+      sql: SUM(sessions.transactions)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: SUM(sessions[transactions])
+
+# Month comparison: this month, the month before it, and the change.
+#   DAX  "this month" is the last month in the report's month filter. With no
+#        month picked it is the latest month loaded.
+#   sql  always compares the latest month loaded with the month before it.
+#        Do not add a date filter to it: that would remove the month before.
+#        year * 12 + month numbers the months, so the month before is - 1.
+# Both months are whole calendar months. When the month before is not loaded,
+# previous_month and change are blank, not 0. Counts and money change in
+# percent. Rates change in points: from 1.44% to 1.40% is -0.04 points.
+
+  - name: sessions_this_month
+    description: >
+      Sessions in the latest month.
+    ai_context:
+      synonyms: ["sessions this month", "sessions latest month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session THEN 1 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([sessions_count], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+
+  - name: sessions_previous_month
+    description: >
+      Sessions in the month before the latest month.
+    ai_context:
+      synonyms: ["sessions last month", "sessions previous month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session THEN 1 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([sessions_count], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+
+  - name: sessions_change
+    description: >
+      Change in sessions from the month before, as a fraction: 0.05 is +5%.
+    ai_context:
+      synonyms: ["sessions month over month", "sessions MoM", "sessions growth"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session THEN 1 END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session THEN 1 END), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [sessions_this_month]
+            VAR previous_value = [sessions_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
+
+  - name: purchases_this_month
+    description: >
+      Purchases in the latest month.
+    ai_context:
+      synonyms: ["purchases this month", "purchases latest month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) THEN sessions.transactions END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([purchases], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+
+  - name: purchases_previous_month
+    description: >
+      Purchases in the month before the latest month.
+    ai_context:
+      synonyms: ["purchases last month", "purchases previous month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1 THEN sessions.transactions END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([purchases], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+
+  - name: purchases_change
+    description: >
+      Change in purchases from the month before, as a fraction: 0.05 is +5%.
+    ai_context:
+      synonyms: ["purchases month over month", "purchases MoM", "purchases growth"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) THEN sessions.transactions END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1 THEN sessions.transactions END), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [purchases_this_month]
+            VAR previous_value = [purchases_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
+
+  - name: revenue_this_month
+    description: >
+      Revenue in USD in the latest month.
+    ai_context:
+      synonyms: ["revenue in USD this month", "revenue in USD latest month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) THEN sessions.revenue_usd END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([revenue], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+
+  - name: revenue_previous_month
+    description: >
+      Revenue in USD in the month before the latest month.
+    ai_context:
+      synonyms: ["revenue in USD last month", "revenue in USD previous month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1 THEN sessions.revenue_usd END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([revenue], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+
+  - name: revenue_change
+    description: >
+      Change in revenue in USD from the month before, as a fraction: 0.05 is +5%.
+    ai_context:
+      synonyms: ["revenue in USD month over month", "revenue in USD MoM", "revenue in USD growth"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) THEN sessions.revenue_usd END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1 THEN sessions.revenue_usd END), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [revenue_this_month]
+            VAR previous_value = [revenue_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
+
+  - name: conversion_rate_this_month
+    description: >
+      Conversion rate in the latest month.
+    ai_context:
+      synonyms: ["conversion rate this month", "conversion rate latest month"]
+    expression:
+      sql: >-
+        AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([conversion_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+
+  - name: conversion_rate_previous_month
+    description: >
+      Conversion rate in the month before the latest month.
+    ai_context:
+      synonyms: ["conversion rate last month", "conversion rate previous month"]
+    expression:
+      sql: >-
+        AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([conversion_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+
+  - name: conversion_rate_change
+    description: >
+      Conversion rate this month minus the month before, as a fraction: 0.01 is 1 point.
+    ai_context:
+      synonyms: ["conversion rate month over month", "conversion rate MoM", "conversion rate growth"]
+    expression:
+      sql: >-
+        AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END)
+        - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [conversion_rate_this_month]
+            VAR previous_value = [conversion_rate_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)
+
+  - name: bounce_rate_this_month
+    description: >
+      Bounce rate in the latest month.
+    ai_context:
+      synonyms: ["bounce rate this month", "bounce rate latest month"]
+    expression:
+      sql: >-
+        AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session THEN CASE WHEN sessions.is_bounce THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([bounce_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+
+  - name: bounce_rate_previous_month
+    description: >
+      Bounce rate in the month before the latest month.
+    ai_context:
+      synonyms: ["bounce rate last month", "bounce rate previous month"]
+    expression:
+      sql: >-
+        AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session THEN CASE WHEN sessions.is_bounce THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = MAX(dates[date_day])
+            RETURN CALCULATE([bounce_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+
+  - name: bounce_rate_change
+    description: >
+      Bounce rate this month minus the month before, as a fraction: 0.01 is 1 point.
+    ai_context:
+      synonyms: ["bounce rate month over month", "bounce rate MoM", "bounce rate growth"]
+    expression:
+      sql: >-
+        AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session THEN CASE WHEN sessions.is_bounce THEN 1.0 ELSE 0.0 END END)
+        - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session THEN CASE WHEN sessions.is_bounce THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [bounce_rate_this_month]
+            VAR previous_value = [bounce_rate_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)

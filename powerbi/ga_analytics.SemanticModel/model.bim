@@ -278,6 +278,264 @@
             ],
             "displayFolder": "Metrics",
             "formatString": "0.00%"
+          },
+          {
+            "name": "purchases",
+            "expression": "SUM(sessions[transactions])",
+            "description": "Number of purchases: Google's count of transactions. This is the count average_order_value divides by. It is not the number of order IDs, and a session with two purchases counts twice here but once in conversion_rate.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"transactions\", \"number of purchases\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_this_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([sessions_count], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+            ],
+            "description": "Sessions in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions this month\", \"sessions latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_previous_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([sessions_count], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+            ],
+            "description": "Sessions in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions last month\", \"sessions previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_change",
+            "expression": [
+              "VAR this_value = [sessions_this_month]",
+              "VAR previous_value = [sessions_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in sessions from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions month over month\", \"sessions MoM\", \"sessions growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "purchases_this_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([purchases], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+            ],
+            "description": "Purchases in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"purchases this month\", \"purchases latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "purchases_previous_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([purchases], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+            ],
+            "description": "Purchases in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"purchases last month\", \"purchases previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "purchases_change",
+            "expression": [
+              "VAR this_value = [purchases_this_month]",
+              "VAR previous_value = [purchases_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in purchases from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"purchases month over month\", \"purchases MoM\", \"purchases growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "revenue_this_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([revenue], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+            ],
+            "description": "Revenue in USD in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"revenue in USD this month\", \"revenue in USD latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0"
+          },
+          {
+            "name": "revenue_previous_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([revenue], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+            ],
+            "description": "Revenue in USD in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"revenue in USD last month\", \"revenue in USD previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0"
+          },
+          {
+            "name": "revenue_change",
+            "expression": [
+              "VAR this_value = [revenue_this_month]",
+              "VAR previous_value = [revenue_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in revenue in USD from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"revenue in USD month over month\", \"revenue in USD MoM\", \"revenue in USD growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "conversion_rate_this_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([conversion_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+            ],
+            "description": "Conversion rate in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"conversion rate this month\", \"conversion rate latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "conversion_rate_previous_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([conversion_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+            ],
+            "description": "Conversion rate in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"conversion rate last month\", \"conversion rate previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "conversion_rate_change",
+            "expression": [
+              "VAR this_value = [conversion_rate_this_month]",
+              "VAR previous_value = [conversion_rate_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)"
+            ],
+            "description": "Conversion rate this month minus the month before, as a fraction: 0.01 is 1 point.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"conversion rate month over month\", \"conversion rate MoM\", \"conversion rate growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "bounce_rate_this_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([bounce_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+            ],
+            "description": "Bounce rate in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"bounce rate this month\", \"bounce rate latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "bounce_rate_previous_month",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "RETURN CALCULATE([bounce_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+            ],
+            "description": "Bounce rate in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"bounce rate last month\", \"bounce rate previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "bounce_rate_change",
+            "expression": [
+              "VAR this_value = [bounce_rate_this_month]",
+              "VAR previous_value = [bounce_rate_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)"
+            ],
+            "description": "Bounce rate this month minus the month before, as a fraction: 0.01 is 1 point.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"bounce rate month over month\", \"bounce rate MoM\", \"bounce rate growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.00%;-0.00%;0.00%"
           }
         ]
       },
@@ -866,6 +1124,92 @@
           {
             "name": "OssieAIContext",
             "value": "{\"synonyms\": [\"product sales\"]}"
+          }
+        ]
+      },
+      {
+        "name": "month_comparison",
+        "description": "Row names of the month comparison table. Layout only: no data, no formulas.",
+        "columns": [
+          {
+            "name": "Metric",
+            "dataType": "string",
+            "sourceColumn": "Metric",
+            "sortByColumn": "Position"
+          },
+          {
+            "name": "Position",
+            "dataType": "int64",
+            "sourceColumn": "Position",
+            "isHidden": true,
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "month_comparison",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "#table(type table [Metric = text, Position = Int64.Type], {{\"Sessions\", 1}, {\"Purchases\", 2}, {\"Revenue\", 3}, {\"Conversion rate\", 4}, {\"Bounce rate\", 5}})"
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Previous month",
+            "description": "Text for the Previous month column of the month comparison table.",
+            "expression": [
+              "SWITCH(",
+              "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Sessions\", IF(ISBLANK([sessions_previous_month]), \"\", FORMAT([sessions_previous_month], \"#,0\")),",
+              "    \"Purchases\", IF(ISBLANK([purchases_previous_month]), \"\", FORMAT([purchases_previous_month], \"#,0\")),",
+              "    \"Revenue\", IF(ISBLANK([revenue_previous_month]), \"\", FORMAT([revenue_previous_month], \"$#,0\")),",
+              "    \"Conversion rate\", IF(ISBLANK([conversion_rate_previous_month]), \"\", FORMAT([conversion_rate_previous_month], \"0.00%\")),",
+              "    \"Bounce rate\", IF(ISBLANK([bounce_rate_previous_month]), \"\", FORMAT([bounce_rate_previous_month], \"0.0%\")),",
+              "    \"\"",
+              ")"
+            ]
+          },
+          {
+            "name": "This month",
+            "description": "Text for the This month column of the month comparison table.",
+            "expression": [
+              "SWITCH(",
+              "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Sessions\", IF(ISBLANK([sessions_this_month]), \"\", FORMAT([sessions_this_month], \"#,0\")),",
+              "    \"Purchases\", IF(ISBLANK([purchases_this_month]), \"\", FORMAT([purchases_this_month], \"#,0\")),",
+              "    \"Revenue\", IF(ISBLANK([revenue_this_month]), \"\", FORMAT([revenue_this_month], \"$#,0\")),",
+              "    \"Conversion rate\", IF(ISBLANK([conversion_rate_this_month]), \"\", FORMAT([conversion_rate_this_month], \"0.00%\")),",
+              "    \"Bounce rate\", IF(ISBLANK([bounce_rate_this_month]), \"\", FORMAT([bounce_rate_this_month], \"0.0%\")),",
+              "    \"\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Change",
+            "description": "Text for the Change column of the month comparison table.",
+            "expression": [
+              "SWITCH(",
+              "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Sessions\", IF(ISBLANK([sessions_change]), \"\", FORMAT([sessions_change], \"+0.0%;-0.0%;0.0%\")),",
+              "    \"Purchases\", IF(ISBLANK([purchases_change]), \"\", FORMAT([purchases_change], \"+0.0%;-0.0%;0.0%\")),",
+              "    \"Revenue\", IF(ISBLANK([revenue_change]), \"\", FORMAT([revenue_change], \"+0.0%;-0.0%;0.0%\")),",
+              "    \"Conversion rate\", IF(ISBLANK([conversion_rate_change]), \"\", FORMAT([conversion_rate_change] * 100, \"+0.00;-0.00;0.00\") & \" pts\"),",
+              "    \"Bounce rate\", IF(ISBLANK([bounce_rate_change]), \"\", FORMAT([bounce_rate_change] * 100, \"+0.0;-0.0;0.0\") & \" pts\"),",
+              "    \"\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Comparison title",
+            "description": "Title of the month comparison table: the two months, or the one missing.",
+            "expression": [
+              "VAR last_day = MAX(dates[date_day])",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN \"Month comparison: \" & this_month & IF(ISBLANK([sessions_previous_month]), \" (no data for \" & month_before & \")\", \" vs \" & month_before)"
+            ]
           }
         ]
       }

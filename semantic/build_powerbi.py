@@ -15,6 +15,10 @@ Why post-processing is needed (the converter's output is a starting point):
   2. Date table. `dates` is marked as the model's date table.
   3. Measures. The converter puts every measure on the first table. We keep
      them there, give them a number format and group them in a folder.
+  4. Month comparison. A table visual cannot show metrics as rows, so a small
+     `month_comparison` table lists the row names, and three measures on it pick
+     and format the matching Ossie metric. They only lay out numbers: every
+     formula stays in the YAML.
 
 The converter must report nothing unexpected: any warning not listed in
 EXPECTED_WARNINGS stops the build, so a converter change cannot quietly
@@ -60,8 +64,30 @@ MEASURE_FORMATS = {
     "revenue": "$#,0.00",
     "average_order_value": "$#,0.00",
     "cart_abandonment": "0.00%",
+    "purchases": "#,0",
 }
 MEASURE_FOLDER = "Metrics"
+
+# Rows of the month comparison table: name shown, metric prefix, format of a
+# month, and the decimals of a change in points (None: the change is a percentage).
+COMPARISON_TABLE = "month_comparison"
+COMPARISON_FOLDER = "Month comparison"
+COMPARISON_ROWS = (
+    ("Sessions", "sessions", "#,0", None),
+    ("Purchases", "purchases", "#,0", None),
+    ("Revenue", "revenue", "$#,0", None),
+    ("Conversion rate", "conversion_rate", "0.00%", 2),
+    ("Bounce rate", "bounce_rate", "0.0%", 1),
+)
+COMPARISON_COLUMNS = {
+    "Previous month": "previous_month",
+    "This month": "this_month",
+    "Change": "change",
+}
+for _, _prefix, _format, _points in COMPARISON_ROWS:
+    MEASURE_FORMATS[f"{_prefix}_this_month"] = _format
+    MEASURE_FORMATS[f"{_prefix}_previous_month"] = _format
+    MEASURE_FORMATS[f"{_prefix}_change"] = "+0.00%;-0.00%;0.00%" if _points else "+0.0%;-0.0%;0.0%"
 
 # Converter messages we know about and fix below. Anything else fails the build.
 EXPECTED_WARNINGS = (
@@ -127,6 +153,79 @@ def source_tables(yaml_path: Path) -> dict[str, str]:
     return {d["name"]: d["source"].removeprefix(f"{SERVING_SCHEMA}.") for d in model["datasets"]}
 
 
+def comparison_value(prefix: str, suffix: str, number_format: str, points: int | None) -> str:
+    """DAX text of one cell, such as $119,400, +5.0% or -0.04 pts. Empty when the metric is blank."""
+    metric = f"[{prefix}_{suffix}]"
+    if suffix != "change":
+        text = f'FORMAT({metric}, "{number_format}")'
+    elif points is None:
+        text = f'FORMAT({metric}, "+0.0%;-0.0%;0.0%")'
+    else:
+        digits = "0." + "0" * points
+        text = f'FORMAT({metric} * 100, "+{digits};-{digits};{digits}") & " pts"'
+    return f'IF(ISBLANK({metric}), "", {text})'
+
+
+def comparison_table() -> dict:
+    """The `month_comparison` table: one row per metric, and the measures that fill its columns."""
+    rows = ", ".join(f'{{"{name}", {i}}}' for i, (name, *_) in enumerate(COMPARISON_ROWS, start=1))
+    measures = [
+        {
+            "name": column,
+            "description": f"Text for the {column} column of the month comparison table.",
+            "expression": [
+                "SWITCH(",
+                f"    SELECTEDVALUE({COMPARISON_TABLE}[Metric]),",
+                *[
+                    f'    "{name}", {comparison_value(prefix, suffix, fmt, points)},'
+                    for name, prefix, fmt, points in COMPARISON_ROWS
+                ],
+                '    ""',
+                ")",
+            ],
+        }
+        for column, suffix in COMPARISON_COLUMNS.items()
+    ]
+    measures.append(
+        {
+            "name": "Comparison title",
+            "description": "Title of the month comparison table: the two months, or the one missing.",
+            "expression": [
+                "VAR last_day = MAX(dates[date_day])",
+                'VAR this_month = FORMAT(last_day, "mmmm yyyy")',
+                'VAR month_before = FORMAT(EOMONTH(last_day, -1), "mmmm yyyy")',
+                'RETURN "Month comparison: " & this_month & IF(ISBLANK([sessions_previous_month]), '
+                '" (no data for " & month_before & ")", " vs " & month_before)',
+            ],
+        }
+    )
+    return {
+        "name": COMPARISON_TABLE,
+        "description": "Row names of the month comparison table. Layout only: no data, no formulas.",
+        "columns": [
+            {"name": "Metric", "dataType": "string", "sourceColumn": "Metric", "sortByColumn": "Position"},
+            {
+                "name": "Position",
+                "dataType": "int64",
+                "sourceColumn": "Position",
+                "isHidden": True,
+                "summarizeBy": "none",
+            },
+        ],
+        "partitions": [
+            {
+                "name": COMPARISON_TABLE,
+                "mode": "import",
+                "source": {
+                    "type": "m",
+                    "expression": f"#table(type table [Metric = text, Position = Int64.Type], {{{rows}}})",
+                },
+            }
+        ],
+        "measures": measures,
+    }
+
+
 def post_process(bim: dict, sources: dict[str, str]) -> dict:
     model = bim["model"]
 
@@ -151,9 +250,13 @@ def post_process(bim: dict, sources: dict[str, str]) -> dict:
     # 3. Measures: format and folder.
     for table in model["tables"]:
         for measure in table.get("measures", []):
-            measure["displayFolder"] = MEASURE_FOLDER
+            in_comparison = measure["name"].endswith(("_month", "_change"))
+            measure["displayFolder"] = COMPARISON_FOLDER if in_comparison else MEASURE_FOLDER
             if measure["name"] in MEASURE_FORMATS:
                 measure["formatString"] = MEASURE_FORMATS[measure["name"]]
+
+    # 4. Month comparison table.
+    model["tables"].append(comparison_table())
 
     # Import mode is the only mode we use (guide v3, section 10).
     model.pop("defaultMode", None)
