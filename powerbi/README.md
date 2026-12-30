@@ -92,9 +92,19 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 
 | Page | Contents | Status |
 |---|---|---|
-| Overview | Sessions, users, revenue, conversion rate, average order value and bounce rate; sessions and revenue per day; filters for month, device, country and channel | Built. Month-over-month change is still to be added. |
+| Overview | Sessions, users, revenue, conversion rate, average order value and bounce rate; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built |
 | Metric check | All seven metrics by channel, to compare with `publish_serving` | Built |
 | Acquisition, Funnel, Products, Audience | Guide v3, section 10 | Not built yet |
+
+The month comparison table shows the month picked in the filter and the month
+before it, or the two latest months when no month is picked. Counts and money
+change in percent, rates in points (pts). *Previous month* and *Change* are empty
+when the month before is not loaded. *Purchases* is Google's count of
+transactions, the same count average order value divides by. The metrics are in
+the Ossie model; the `month_comparison` table in `model.bim` only holds the row
+names and the text formats, and is written by `semantic/build_powerbi.py`.
+
+After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
 Colours, card borders and the page background come from one theme file,
 `ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json`,

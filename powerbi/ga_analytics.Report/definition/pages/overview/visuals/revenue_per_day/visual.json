@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "revenue_per_day",
   "position": {
-    "x": 216,
-    "y": 470,
+    "x": 744,
+    "y": 220,
     "z": 10000,
     "height": 238,
-    "width": 1048,
+    "width": 520,
     "tabOrder": 10000
   },
   "visual": {
