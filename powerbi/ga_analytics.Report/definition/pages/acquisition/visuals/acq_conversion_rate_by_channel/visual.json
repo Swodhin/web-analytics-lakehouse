@@ -305,7 +305,7 @@
                 "color": {
                   "expr": {
                     "ThemeDataColor": {
-                      "ColorId": 8,
+                      "ColorId": 6,
                       "Percent": 0
                     }
                   }

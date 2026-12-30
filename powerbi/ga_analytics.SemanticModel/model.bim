@@ -1578,7 +1578,7 @@
             "name": "Sessions change color",
             "description": "Colour of the text under the Sessions headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [sessions_change] > 0, \"#8CC5F2\", [sessions_change] < 0, \"#F0935A\", \"#A7BCB2\")"
+              "SWITCH(TRUE(), [sessions_change] > 0, \"#2E7D32\", [sessions_change] < 0, \"#C62828\", \"#5E6C72\")"
             ]
           },
           {
@@ -1593,7 +1593,7 @@
             "name": "Purchases change color",
             "description": "Colour of the text under the Purchases headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [purchases_change] > 0, \"#8CC5F2\", [purchases_change] < 0, \"#F0935A\", \"#A7BCB2\")"
+              "SWITCH(TRUE(), [purchases_change] > 0, \"#2E7D32\", [purchases_change] < 0, \"#C62828\", \"#5E6C72\")"
             ]
           },
           {
@@ -1608,7 +1608,7 @@
             "name": "Revenue change color",
             "description": "Colour of the text under the Revenue headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [revenue_change] > 0, \"#8CC5F2\", [revenue_change] < 0, \"#F0935A\", \"#A7BCB2\")"
+              "SWITCH(TRUE(), [revenue_change] > 0, \"#2E7D32\", [revenue_change] < 0, \"#C62828\", \"#5E6C72\")"
             ]
           },
           {
@@ -1623,7 +1623,7 @@
             "name": "Conversion rate change color",
             "description": "Colour of the text under the Conversion rate headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [conversion_rate_change] > 0, \"#8CC5F2\", [conversion_rate_change] < 0, \"#F0935A\", \"#A7BCB2\")"
+              "SWITCH(TRUE(), [conversion_rate_change] > 0, \"#2E7D32\", [conversion_rate_change] < 0, \"#C62828\", \"#5E6C72\")"
             ]
           },
           {
@@ -1638,7 +1638,7 @@
             "name": "Bounce rate change color",
             "description": "Colour of the text under the Bounce rate headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [bounce_rate_change] > 0, \"#F0935A\", [bounce_rate_change] < 0, \"#8CC5F2\", \"#A7BCB2\")"
+              "SWITCH(TRUE(), [bounce_rate_change] > 0, \"#C62828\", [bounce_rate_change] < 0, \"#2E7D32\", \"#5E6C72\")"
             ]
           },
           {
@@ -1653,7 +1653,7 @@
             "name": "Users change color",
             "description": "Colour of the text under the Users headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [users_change] > 0, \"#8CC5F2\", [users_change] < 0, \"#F0935A\", \"#A7BCB2\")"
+              "SWITCH(TRUE(), [users_change] > 0, \"#2E7D32\", [users_change] < 0, \"#C62828\", \"#5E6C72\")"
             ]
           },
           {
@@ -1668,7 +1668,7 @@
             "name": "Average order value change color",
             "description": "Colour of the text under the Average order value headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [average_order_value_change] > 0, \"#8CC5F2\", [average_order_value_change] < 0, \"#F0935A\", \"#A7BCB2\")"
+              "SWITCH(TRUE(), [average_order_value_change] > 0, \"#2E7D32\", [average_order_value_change] < 0, \"#C62828\", \"#5E6C72\")"
             ]
           },
           {
@@ -1698,26 +1698,26 @@
           },
           {
             "name": "Channel color sessions_count",
-            "description": "Bar colour by channel: yellow for the highest sessions_count, green for the rest.",
+            "description": "Bar colour by channel: orange for the highest sessions_count, teal for the rest.",
             "expression": [
               "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [sessions_count])",
-              "RETURN IF([sessions_count] = highest, \"#F2B84B\", \"#4F8A72\")"
+              "RETURN IF([sessions_count] = highest, \"#FFA62B\", \"#16697B\")"
             ]
           },
           {
             "name": "Channel color revenue",
-            "description": "Bar colour by channel: yellow for the highest revenue, green for the rest.",
+            "description": "Bar colour by channel: orange for the highest revenue, teal for the rest.",
             "expression": [
               "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [revenue])",
-              "RETURN IF([revenue] = highest, \"#F2B84B\", \"#4F8A72\")"
+              "RETURN IF([revenue] = highest, \"#FFA62B\", \"#16697B\")"
             ]
           },
           {
             "name": "Channel color conversion_rate",
-            "description": "Bar colour by channel: yellow for the highest conversion_rate, green for the rest.",
+            "description": "Bar colour by channel: orange for the highest conversion_rate, teal for the rest.",
             "expression": [
               "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [conversion_rate])",
-              "RETURN IF([conversion_rate] = highest, \"#F2B84B\", \"#4F8A72\")"
+              "RETURN IF([conversion_rate] = highest, \"#FFA62B\", \"#16697B\")"
             ]
           },
           {
@@ -1754,10 +1754,10 @@
           },
           {
             "name": "Category color",
-            "description": "Bar colour by category: yellow for the highest product revenue, green for the rest.",
+            "description": "Bar colour by category: orange for the highest product revenue, teal for the rest.",
             "expression": [
               "VAR highest = MAXX(ALLSELECTED(products[product_category]), [product_revenue])",
-              "RETURN IF([product_revenue] = highest, \"#F2B84B\", \"#4F8A72\")"
+              "RETURN IF([product_revenue] = highest, \"#FFA62B\", \"#16697B\")"
             ]
           },
           {

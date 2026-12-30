@@ -263,7 +263,7 @@ def acquisition_measures() -> dict[str, tuple[str, list[str]]]:
     }
     for metric in ("sessions_count", "revenue", "conversion_rate"):
         texts[f"Channel color {metric}"] = (
-            f"Bar colour by channel: yellow for the highest {metric}, green for the rest.",
+            f"Bar colour by channel: orange for the highest {metric}, teal for the rest.",
             [
                 f"VAR highest = MAXX(ALLSELECTED({channel}), [{metric}])",
                 f'RETURN IF([{metric}] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',
@@ -317,7 +317,7 @@ def product_measures() -> dict[str, tuple[str, list[str]]]:
             ],
         ),
         "Category color": (
-            "Bar colour by category: yellow for the highest product revenue, green for the rest.",
+            "Bar colour by category: orange for the highest product revenue, teal for the rest.",
             [
                 f"VAR highest = MAXX(ALLSELECTED({category}), [product_revenue])",
                 f'RETURN IF([product_revenue] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',

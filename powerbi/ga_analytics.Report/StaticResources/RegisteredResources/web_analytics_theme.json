@@ -1,24 +1,24 @@
 {
-  "name": "Web analytics report",
+  "name": "ycotek",
   "dataColors": [
-    "#4F8A72",
-    "#F2B84B",
-    "#A7BCB2",
-    "#0E1F1A",
-    "#1F3D33",
-    "#A86A0C",
-    "#162C25",
-    "#E9F0EC",
-    "#8CC5F2",
-    "#F0935A"
+    "#16697B",
+    "#FFA62B",
+    "#5E6C72",
+    "#FFFFFF",
+    "#DDD8CF",
+    "#4E9AAB",
+    "#FFF9F1",
+    "#003D4A",
+    "#2E7D32",
+    "#C62828"
   ],
-  "foreground": "#E9F0EC",
-  "background": "#162C25",
-  "tableAccent": "#F2B84B",
-  "foregroundNeutralSecondary": "#A7BCB2",
-  "foregroundNeutralTertiary": "#A7BCB2",
-  "backgroundLight": "#1F3D33",
-  "backgroundNeutral": "#1F3D33",
+  "foreground": "#003D4A",
+  "background": "#FFF9F1",
+  "tableAccent": "#16697B",
+  "foregroundNeutralSecondary": "#5E6C72",
+  "foregroundNeutralTertiary": "#5E6C72",
+  "backgroundLight": "#FFFFFF",
+  "backgroundNeutral": "#DDD8CF",
   "visualStyles": {
     "*": {
       "*": {
@@ -27,7 +27,7 @@
             "show": true,
             "color": {
               "solid": {
-                "color": "#162C25"
+                "color": "#FFF9F1"
               }
             },
             "transparency": 0
@@ -38,7 +38,7 @@
             "show": true,
             "color": {
               "solid": {
-                "color": "#162C25"
+                "color": "#DDD8CF"
               }
             },
             "radius": 12
@@ -48,7 +48,7 @@
           {
             "fontColor": {
               "solid": {
-                "color": "#E9F0EC"
+                "color": "#003D4A"
               }
             },
             "bold": true,
@@ -63,7 +63,7 @@
           {
             "color": {
               "solid": {
-                "color": "#0E1F1A"
+                "color": "#FFFFFF"
               }
             },
             "transparency": 0
@@ -73,7 +73,7 @@
           {
             "color": {
               "solid": {
-                "color": "#0E1F1A"
+                "color": "#FFFFFF"
               }
             },
             "transparency": 0

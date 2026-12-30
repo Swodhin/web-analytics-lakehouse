@@ -172,7 +172,7 @@
                 "color": {
                   "expr": {
                     "ThemeDataColor": {
-                      "ColorId": 2,
+                      "ColorId": 7,
                       "Percent": 0
                     }
                   }
@@ -191,7 +191,7 @@
                 "color": {
                   "expr": {
                     "ThemeDataColor": {
-                      "ColorId": 2,
+                      "ColorId": 7,
                       "Percent": 0
                     }
                   }
@@ -210,7 +210,7 @@
                 "color": {
                   "expr": {
                     "ThemeDataColor": {
-                      "ColorId": 2,
+                      "ColorId": 7,
                       "Percent": 0
                     }
                   }
@@ -229,7 +229,7 @@
                 "color": {
                   "expr": {
                     "ThemeDataColor": {
-                      "ColorId": 7,
+                      "ColorId": 3,
                       "Percent": 0
                     }
                   }
@@ -305,7 +305,7 @@
                 "color": {
                   "expr": {
                     "ThemeDataColor": {
-                      "ColorId": 8,
+                      "ColorId": 6,
                       "Percent": 0
                     }
                   }

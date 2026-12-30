@@ -5,7 +5,7 @@
     "x": 24,
     "y": 88,
     "z": 7000,
-    "height": 56,
+    "height": 70,
     "width": 1232,
     "tabOrder": 7000
   },
@@ -67,7 +67,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "18D"
+                  "Value": "16D"
                 }
               }
             },
@@ -81,7 +81,7 @@
             "fontFamily": {
               "expr": {
                 "Literal": {
-                  "Value": "'Georgia'"
+                  "Value": "'Segoe UI Semibold'"
                 }
               }
             }
