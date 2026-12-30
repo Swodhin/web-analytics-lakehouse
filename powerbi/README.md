@@ -93,7 +93,6 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 | Page | Contents | Status |
 |---|---|---|
 | Overview | One month against the month before it: sessions, users, revenue, conversion rate, average order value and bounce rate, each with its change; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built |
-| Metric check | All seven metrics by channel, to compare with `publish_serving` | Built |
 | Acquisition | Which channels and campaigns bring sessions, purchases and revenue: sessions, revenue and conversion rate by channel, all traffic sources, and the named campaigns | Built |
 | Funnel | Where sessions stop before buying: sessions that reach each step, the share lost after each step, cart abandonment, and the steps by channel and by device | Built |
 | Products | What sells and what does not: product revenue by category, best-selling products, and products that were viewed but never bought; filters for month and category | Built |
