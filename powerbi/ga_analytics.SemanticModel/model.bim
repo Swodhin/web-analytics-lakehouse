@@ -1526,7 +1526,7 @@
             "name": "Sessions change color",
             "description": "Colour of the text under the Sessions headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [sessions_change] > 0, \"#1F4E8F\", [sessions_change] < 0, \"#B8570B\", \"#5B6673\")"
+              "SWITCH(TRUE(), [sessions_change] > 0, \"#8CC5F2\", [sessions_change] < 0, \"#F0935A\", \"#A7BCB2\")"
             ]
           },
           {
@@ -1541,7 +1541,7 @@
             "name": "Purchases change color",
             "description": "Colour of the text under the Purchases headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [purchases_change] > 0, \"#1F4E8F\", [purchases_change] < 0, \"#B8570B\", \"#5B6673\")"
+              "SWITCH(TRUE(), [purchases_change] > 0, \"#8CC5F2\", [purchases_change] < 0, \"#F0935A\", \"#A7BCB2\")"
             ]
           },
           {
@@ -1556,7 +1556,7 @@
             "name": "Revenue change color",
             "description": "Colour of the text under the Revenue headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [revenue_change] > 0, \"#1F4E8F\", [revenue_change] < 0, \"#B8570B\", \"#5B6673\")"
+              "SWITCH(TRUE(), [revenue_change] > 0, \"#8CC5F2\", [revenue_change] < 0, \"#F0935A\", \"#A7BCB2\")"
             ]
           },
           {
@@ -1571,7 +1571,7 @@
             "name": "Conversion rate change color",
             "description": "Colour of the text under the Conversion rate headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [conversion_rate_change] > 0, \"#1F4E8F\", [conversion_rate_change] < 0, \"#B8570B\", \"#5B6673\")"
+              "SWITCH(TRUE(), [conversion_rate_change] > 0, \"#8CC5F2\", [conversion_rate_change] < 0, \"#F0935A\", \"#A7BCB2\")"
             ]
           },
           {
@@ -1586,7 +1586,7 @@
             "name": "Bounce rate change color",
             "description": "Colour of the text under the Bounce rate headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [bounce_rate_change] > 0, \"#B8570B\", [bounce_rate_change] < 0, \"#1F4E8F\", \"#5B6673\")"
+              "SWITCH(TRUE(), [bounce_rate_change] > 0, \"#F0935A\", [bounce_rate_change] < 0, \"#8CC5F2\", \"#A7BCB2\")"
             ]
           },
           {
@@ -1601,7 +1601,7 @@
             "name": "Users change color",
             "description": "Colour of the text under the Users headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [users_change] > 0, \"#1F4E8F\", [users_change] < 0, \"#B8570B\", \"#5B6673\")"
+              "SWITCH(TRUE(), [users_change] > 0, \"#8CC5F2\", [users_change] < 0, \"#F0935A\", \"#A7BCB2\")"
             ]
           },
           {
@@ -1616,7 +1616,7 @@
             "name": "Average order value change color",
             "description": "Colour of the text under the Average order value headline number: better or worse.",
             "expression": [
-              "SWITCH(TRUE(), [average_order_value_change] > 0, \"#1F4E8F\", [average_order_value_change] < 0, \"#B8570B\", \"#5B6673\")"
+              "SWITCH(TRUE(), [average_order_value_change] > 0, \"#8CC5F2\", [average_order_value_change] < 0, \"#F0935A\", \"#A7BCB2\")"
             ]
           },
           {

@@ -92,9 +92,9 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 
 | Page | Contents | Status |
 |---|---|---|
-| Overview | One month against the month before it: sessions, users, revenue, conversion rate, average order value and bounce rate, each with its change; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built |
+| Overview | One month against the month before it: sessions, users, revenue, conversion rate, average order value and bounce rate, each with its change; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built, dark design |
 | Metric check | All seven metrics by channel, to compare with `publish_serving` | Built |
-| Acquisition | Which channels and campaigns bring sessions, purchases and revenue: sessions, revenue and conversion rate by channel, all traffic sources, and the named campaigns | Built, first page in the dark design |
+| Acquisition | Which channels and campaigns bring sessions, purchases and revenue: sessions, revenue and conversion rate by channel, all traffic sources, and the named campaigns | Built, dark design |
 | Funnel | Where sessions stop before buying: sessions that reach each step, the share lost after each step, cart abandonment, and the steps by channel and by device | Built, dark design |
 | Products, Audience | Guide v3, section 10 | Not built yet |
 
@@ -131,7 +131,7 @@ without a checkout.
 
 After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
-Colours, card borders and the page background of Overview and Metric check come from one theme file,
+Colours, card borders and the page background of Metric check come from one theme file,
 `ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json`,
 and the pages in the dark design set their own colours.
 

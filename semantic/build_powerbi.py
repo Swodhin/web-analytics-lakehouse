@@ -97,7 +97,7 @@ HEADLINE_ONLY_ROWS = (
 )
 # A fall in these metrics is good news. The colours are the first two of the report theme.
 LOWER_IS_BETTER = ("bounce_rate",)
-BETTER_COLOR, WORSE_COLOR, SAME_COLOR = "#1F4E8F", "#B8570B", "#5B6673"
+BETTER_COLOR, WORSE_COLOR, SAME_COLOR = "#8CC5F2", "#F0935A", "#A7BCB2"
 # Bars on the Acquisition page: the highest one, and the rest.
 TOP_BAR_COLOR, BAR_COLOR = "#F2B84B", "#4F8A72"
 COMPARISON_COLUMNS = {

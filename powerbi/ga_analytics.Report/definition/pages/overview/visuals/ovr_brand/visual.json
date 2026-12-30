@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
-  "name": "filter_panel",
+  "name": "ovr_brand",
   "position": {
-    "x": 16,
-    "y": 112,
-    "z": 3000,
-    "height": 336,
-    "width": 184,
-    "tabOrder": 3000
+    "x": 20,
+    "y": 14,
+    "z": 0,
+    "height": 44,
+    "width": 190,
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "Filters",
+                    "value": "Merchandise Store",
                     "textStyle": {
-                      "fontWeight": "bold",
-                      "fontSize": "12pt",
-                      "color": "#1B2430"
+                      "fontFamily": "Georgia",
+                      "fontSize": "13pt",
+                      "color": "#E9F0EC"
                     }
                   }
                 ]
@@ -53,7 +53,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }
@@ -66,25 +66,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#FFFFFF'"
-                    }
-                  }
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
+                  "Value": "false"
                 }
               }
             }
