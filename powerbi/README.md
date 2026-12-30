@@ -97,7 +97,7 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 | Acquisition | Which channels and campaigns bring sessions, purchases and revenue: sessions, revenue and conversion rate by channel, all traffic sources, and the named campaigns | Built |
 | Funnel | Where sessions stop before buying: sessions that reach each step, the share lost after each step, cart abandonment, and the steps by channel and by device | Built |
 | Products | What sells and what does not: product revenue by category, best-selling products, and products that were viewed but never bought; filters for month and category | Built |
-| Audience | Guide v3, section 10 | Not built yet |
+| Audience | Who visits and how well they convert: bounce rate and conversion rate by device, countries with their sessions, bounce rate and conversion rate, and sessions by browser | Built |
 
 The whole Overview page shows one month: the month picked in the filter, or the
 latest month when none is picked. The header, the chart titles and the table name
@@ -130,6 +130,11 @@ for every step it reached, even if it skipped an earlier one. The share lost aft
 step looks only at the sessions that reached that step. Cart abandonment is different
 from the share lost after add to cart: it counts carts without a purchase, not carts
 without a checkout.
+
+The Audience page adds up every month when no month is picked. The devices are listed by
+sessions, the same order in both charts. The orange bar is the highest one, so for bounce
+rate it is the worst device. Users counts different browsers, not people, so the users of
+the devices or months do not have to add up to the total.
 
 The Products page has filters for month and category only, because the product data has
 no device, country or channel. A product here is all its sizes and colour codes together
@@ -170,6 +175,8 @@ The logo is `ycotek_logo.png` in the same folder.
 ![Funnel page, December 2016 to March 2017](../docs/screenshots/funnel.jpg)
 
 ![Products page, December 2016 to March 2017](../docs/screenshots/products.jpg)
+
+![Audience page, December 2016 to March 2017](../docs/screenshots/audience.jpg)
 
 If the Postgres server or database is different on your machine, change it in
 Desktop under *Transform data > Edit parameters* (`PostgresServer`,

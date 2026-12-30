@@ -1780,6 +1780,39 @@
             "expression": [
               "SUMX(VALUES(products[product_group]), IF([product_views_count] > 0 && [units_sold_count] = 0 && SELECTEDVALUE(products[product_group]) <> \"Unknown\", 1, 0))"
             ]
+          },
+          {
+            "name": "Audience headline",
+            "description": "Headline of the Audience page: the device with the highest and with the lowest conversion rate.",
+            "expression": [
+              "VAR used = FILTER(VALUES(devices[device_category]), [sessions_count] > 0)",
+              "VAR best = MAXX(TOPN(1, used, [conversion_rate], DESC), devices[device_category])",
+              "VAR lowest = MAXX(TOPN(1, used, [conversion_rate], ASC), devices[device_category])",
+              "VAR best_name = UPPER(LEFT(best, 1)) & MID(best, 2, 50)",
+              "RETURN SWITCH(",
+              "    TRUE(),",
+              "    ISEMPTY(used), \"No sessions for these filters\",",
+              "    [conversion_rate] = 0, \"No session led to a purchase\",",
+              "    best = lowest, best_name & \" only: \" & FORMAT([conversion_rate], \"0.00%\") & \" of sessions buy\",",
+              "    best_name & \" converts best: \" & FORMAT(MAXX(used, [conversion_rate]), \"0.00%\") & \" of sessions buy, against \" & FORMAT(MINX(used, [conversion_rate]), \"0.00%\") & \" on \" & lowest",
+              ")"
+            ]
+          },
+          {
+            "name": "Device color bounce_rate",
+            "description": "Bar colour by device: orange for the highest bounce_rate, teal for the rest.",
+            "expression": [
+              "VAR highest = MAXX(ALLSELECTED(devices[device_category]), [bounce_rate])",
+              "RETURN IF([bounce_rate] = highest, \"#FFA62B\", \"#16697B\")"
+            ]
+          },
+          {
+            "name": "Device color conversion_rate",
+            "description": "Bar colour by device: orange for the highest conversion_rate, teal for the rest.",
+            "expression": [
+              "VAR highest = MAXX(ALLSELECTED(devices[device_category]), [conversion_rate])",
+              "RETURN IF([conversion_rate] = highest, \"#FFA62B\", \"#16697B\")"
+            ]
           }
         ]
       }

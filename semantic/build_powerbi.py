@@ -338,6 +338,45 @@ def product_measures() -> dict[str, tuple[str, list[str]]]:
     }
 
 
+def audience_measures() -> dict[str, tuple[str, list[str]]]:
+    """Name -> (description, DAX) of the headline and bar colours on the Audience page."""
+    device = "devices[device_category]"
+
+    def device_by_rate(order: str) -> str:
+        return f"MAXX(TOPN(1, used, [conversion_rate], {order}), {device})"
+
+    texts = {
+        "Audience headline": (
+            "Headline of the Audience page: the device with the highest and with the lowest conversion rate.",
+            [
+                f"VAR used = FILTER(VALUES({device}), [sessions_count] > 0)",
+                f"VAR best = {device_by_rate('DESC')}",
+                f"VAR lowest = {device_by_rate('ASC')}",
+                "VAR best_name = UPPER(LEFT(best, 1)) & MID(best, 2, 50)",
+                "RETURN SWITCH(",
+                "    TRUE(),",
+                '    ISEMPTY(used), "No sessions for these filters",',
+                '    [conversion_rate] = 0, "No session led to a purchase",',
+                '    best = lowest, best_name & " only: " & FORMAT([conversion_rate], "0.00%")'
+                ' & " of sessions buy",',
+                '    best_name & " converts best: " & FORMAT(MAXX(used, [conversion_rate]), "0.00%")'
+                ' & " of sessions buy, against " & FORMAT(MINX(used, [conversion_rate]), "0.00%")'
+                ' & " on " & lowest',
+                ")",
+            ],
+        ),
+    }
+    for metric in ("bounce_rate", "conversion_rate"):
+        texts[f"Device color {metric}"] = (
+            f"Bar colour by device: orange for the highest {metric}, teal for the rest.",
+            [
+                f"VAR highest = MAXX(ALLSELECTED({device}), [{metric}])",
+                f'RETURN IF([{metric}] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',
+            ],
+        )
+    return texts
+
+
 def text_measures() -> dict[str, tuple[str, list[str]]]:
     """Name -> (description, DAX) of the texts that name the two months on the page."""
     both = (
@@ -372,7 +411,7 @@ def text_measures() -> dict[str, tuple[str, list[str]]]:
             f"Colour of the text under the {name} headline number: better or worse.",
             headline_color(prefix),
         )
-    texts |= acquisition_measures() | funnel_measures() | product_measures()
+    texts |= acquisition_measures() | funnel_measures() | product_measures() | audience_measures()
     return texts
 
 
