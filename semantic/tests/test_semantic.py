@@ -96,6 +96,10 @@ def test_every_metric_becomes_a_measure(bim):
         "drop_after_product_view",
         "drop_after_cart",
         "drop_after_checkout",
+        "product_views_count",
+        "cart_adds_count",
+        "units_sold_count",
+        "product_revenue",
     }
     assert "COUNTROWS(sessions)" in str(measures(bim)["sessions_count"]["expression"])
 
@@ -151,6 +155,12 @@ SESSIONS = """
                 reached_checkout, reached_purchase, transactions, revenue_usd)
 """
 
+PRODUCT_DAYS = """
+    (VALUES (DATE '2016-12-31', 'mug', 5, 1, 3, 44.50),
+            (DATE '2017-01-31', 'hat', 7, 3, 0, 0.00))
+    AS product_daily(session_date, product_key, product_views, adds_to_cart, units_sold, product_revenue_usd)
+"""
+
 
 def metric_values(where: str = "true") -> dict:
     """Every metric's SQL, run by DuckDB on a few made-up sessions."""
@@ -158,6 +168,7 @@ def metric_values(where: str = "true") -> dict:
     con = duckdb.connect()
     con.execute("CREATE SCHEMA serving")
     con.execute(f"CREATE TABLE serving.fct_sessions AS SELECT * FROM {SESSIONS} WHERE {where}")  # noqa: S608
+    con.execute(f"CREATE TABLE serving.agg_product_daily AS SELECT * FROM {PRODUCT_DAYS} WHERE {where}")  # noqa: S608
     model = yaml.safe_load(OSSIE_MODEL.read_text(encoding="utf-8"))
     values = {name: con.execute(sql).fetchone()[0] for name, sql in metric_queries(model).items()}
     return {name: None if value is None else float(value) for name, value in values.items()}
@@ -185,6 +196,10 @@ def test_metric_sql_gives_the_right_numbers():
         "drop_after_product_view": 0,
         "drop_after_cart": 0.5,
         "drop_after_checkout": 0,
+        "product_views_count": 12,
+        "cart_adds_count": 4,
+        "units_sold_count": 3,
+        "product_revenue": 44.5,
     }
 
 

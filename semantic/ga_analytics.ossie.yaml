@@ -633,7 +633,7 @@ relationships:
     from_columns: [product_key]
     to_columns: [product_key]
 
-# Every metric reads only the sessions table. A rate is blank when the
+# Every metric reads one table: sessions, or product_daily for the product metrics. A rate is blank when the
 # count it divides by is 0. Rates and users must be calculated again for every
 # period or group: daily values cannot be added or averaged.
 metrics:
@@ -898,6 +898,53 @@ metrics:
             VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE())
             VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE(), sessions[reached_purchase] = TRUE())
             RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))
+
+# Products: these read product_daily, which has no channel, device or country.
+# Only a month and the fields of products can filter them.
+  - name: product_views_count
+    description: >
+      Times a product page was viewed. Being shown in a list does not count.
+    ai_context:
+      synonyms: ["product page views"]
+    expression:
+      sql: SUM(product_daily.product_views)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: SUM(product_daily[product_views])
+
+  - name: cart_adds_count
+    description: >
+      Times a product was added to a cart. Counts the actions, not the units.
+    ai_context:
+      synonyms: ["product adds to cart"]
+    expression:
+      sql: SUM(product_daily.adds_to_cart)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: SUM(product_daily[adds_to_cart])
+
+  - name: units_sold_count
+    description: >
+      Units bought, over all products.
+    ai_context:
+      synonyms: ["items sold"]
+    expression:
+      sql: SUM(product_daily.units_sold)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: SUM(product_daily[units_sold])
+
+  - name: product_revenue
+    description: >
+      Product revenue in USD, to compare products and categories. For the total
+      revenue of the shop use revenue: the two totals are slightly different.
+    ai_context:
+      synonyms: ["revenue by product"]
+    expression:
+      sql: SUM(product_daily.product_revenue_usd)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: SUM(product_daily[product_revenue_usd])
 
 # Month comparison: this month, the month before it, and the change.
 #   DAX  "this month" is the last month in the report's month filter. With no

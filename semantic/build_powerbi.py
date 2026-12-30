@@ -76,6 +76,10 @@ MEASURE_FORMATS = {
     "drop_after_product_view": "0.0%",
     "drop_after_cart": "0.0%",
     "drop_after_checkout": "0.0%",
+    "product_views_count": "#,0",
+    "cart_adds_count": "#,0",
+    "units_sold_count": "#,0",
+    "product_revenue": "$#,0",
 }
 MEASURE_FOLDER = "Metrics"
 
@@ -292,6 +296,48 @@ def funnel_measures() -> dict[str, tuple[str, list[str]]]:
     }
 
 
+def product_measures() -> dict[str, tuple[str, list[str]]]:
+    """Name -> (description, DAX) of the headline, bar colour and unsold products on the Products page."""
+    category, group = "products[product_category]", "products[product_group]"
+    unsold = f'[product_views_count] > 0 && [units_sold_count] = 0 && SELECTEDVALUE({group}) <> "Unknown"'
+    return {
+        "Products headline": (
+            "Headline of the Products page: the category with the most product revenue, and its share.",
+            [
+                f"VAR best = MAXX(TOPN(1, VALUES({category}), [product_revenue]), {category})",
+                f"VAR best_revenue = MAXX(VALUES({category}), [product_revenue])",
+                "RETURN SWITCH(",
+                "    TRUE(),",
+                '    ISBLANK([product_views_count]), "No products for these filters",',
+                '    [product_revenue] = 0, "No product was sold",',
+                f'    HASONEVALUE({category}), best & " only",',
+                '    best & " earns the most: " & FORMAT(best_revenue / [product_revenue], "0%")'
+                ' & " of product revenue"',
+                ")",
+            ],
+        ),
+        "Category color": (
+            "Bar colour by category: yellow for the highest product revenue, green for the rest.",
+            [
+                f"VAR highest = MAXX(ALLSELECTED({category}), [product_revenue])",
+                f'RETURN IF([product_revenue] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',
+            ],
+        ),
+        "Views without a sale": (
+            "Product page views of one product, only if it was viewed and never bought in the months shown.",
+            [f"IF({unsold}, [product_views_count])"],
+        ),
+        "Adds to cart without a sale": (
+            "Adds to cart of one product, only if it was viewed and never bought in the months shown.",
+            [f"IF({unsold}, [cart_adds_count])"],
+        ),
+        "Products without a sale": (
+            "Number of products, all sizes and colour codes together, that were viewed and never bought.",
+            [f"SUMX(VALUES({group}), IF({unsold}, 1, 0))"],
+        ),
+    }
+
+
 def text_measures() -> dict[str, tuple[str, list[str]]]:
     """Name -> (description, DAX) of the texts that name the two months on the page."""
     both = (
@@ -326,7 +372,7 @@ def text_measures() -> dict[str, tuple[str, list[str]]]:
             f"Colour of the text under the {name} headline number: better or worse.",
             headline_color(prefix),
         )
-    texts |= acquisition_measures() | funnel_measures()
+    texts |= acquisition_measures() | funnel_measures() | product_measures()
     return texts
 
 

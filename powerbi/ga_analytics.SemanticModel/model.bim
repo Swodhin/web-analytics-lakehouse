@@ -435,6 +435,58 @@
             "formatString": "0.0%"
           },
           {
+            "name": "product_views_count",
+            "expression": "SUM(product_daily[product_views])",
+            "description": "Times a product page was viewed. Being shown in a list does not count.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product page views\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "cart_adds_count",
+            "expression": "SUM(product_daily[adds_to_cart])",
+            "description": "Times a product was added to a cart. Counts the actions, not the units.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product adds to cart\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "units_sold_count",
+            "expression": "SUM(product_daily[units_sold])",
+            "description": "Units bought, over all products.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"items sold\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "product_revenue",
+            "expression": "SUM(product_daily[product_revenue_usd])",
+            "description": "Product revenue in USD, to compare products and categories. For the total revenue of the shop use revenue: the two totals are slightly different.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"revenue by product\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "$#,0"
+          },
+          {
             "name": "sessions_this_month",
             "expression": [
               "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
@@ -1683,6 +1735,50 @@
               "    after_cart = biggest, \"The biggest drop is after add to cart: \" & FORMAT(biggest, \"0%\") & \" do not start checkout\",",
               "    \"The biggest drop is after checkout: \" & FORMAT(biggest, \"0%\") & \" do not buy\"",
               ")"
+            ]
+          },
+          {
+            "name": "Products headline",
+            "description": "Headline of the Products page: the category with the most product revenue, and its share.",
+            "expression": [
+              "VAR best = MAXX(TOPN(1, VALUES(products[product_category]), [product_revenue]), products[product_category])",
+              "VAR best_revenue = MAXX(VALUES(products[product_category]), [product_revenue])",
+              "RETURN SWITCH(",
+              "    TRUE(),",
+              "    ISBLANK([product_views_count]), \"No products for these filters\",",
+              "    [product_revenue] = 0, \"No product was sold\",",
+              "    HASONEVALUE(products[product_category]), best & \" only\",",
+              "    best & \" earns the most: \" & FORMAT(best_revenue / [product_revenue], \"0%\") & \" of product revenue\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Category color",
+            "description": "Bar colour by category: yellow for the highest product revenue, green for the rest.",
+            "expression": [
+              "VAR highest = MAXX(ALLSELECTED(products[product_category]), [product_revenue])",
+              "RETURN IF([product_revenue] = highest, \"#F2B84B\", \"#4F8A72\")"
+            ]
+          },
+          {
+            "name": "Views without a sale",
+            "description": "Product page views of one product, only if it was viewed and never bought in the months shown.",
+            "expression": [
+              "IF([product_views_count] > 0 && [units_sold_count] = 0 && SELECTEDVALUE(products[product_group]) <> \"Unknown\", [product_views_count])"
+            ]
+          },
+          {
+            "name": "Adds to cart without a sale",
+            "description": "Adds to cart of one product, only if it was viewed and never bought in the months shown.",
+            "expression": [
+              "IF([product_views_count] > 0 && [units_sold_count] = 0 && SELECTEDVALUE(products[product_group]) <> \"Unknown\", [cart_adds_count])"
+            ]
+          },
+          {
+            "name": "Products without a sale",
+            "description": "Number of products, all sizes and colour codes together, that were viewed and never bought.",
+            "expression": [
+              "SUMX(VALUES(products[product_group]), IF([product_views_count] > 0 && [units_sold_count] = 0 && SELECTEDVALUE(products[product_group]) <> \"Unknown\", 1, 0))"
             ]
           }
         ]
