@@ -184,20 +184,19 @@ MONTH_NAMES = [
 
 
 def headline_change(prefix: str, points: int | None) -> list[str]:
-    """DAX text under a headline number, such as "▲ 5.0% vs February". Empty without a month before."""
+    """DAX text under a headline number, such as "▲ 5.0%". Empty without a month before."""
     change = f"[{prefix}_change]"
     if points is None:
         size = f'FORMAT(ABS({change}), "0.0%")'
     else:
         size = f'FORMAT(ABS({change}) * 100, "0.{"0" * points}") & " pts"'
     if prefix in LOWER_IS_BETTER:
-        ending = f'SWITCH(TRUE(), {change} < 0, " (better)", {change} > 0, " (worse)", "")'
+        ending = f' & SWITCH(TRUE(), {change} < 0, " (better)", {change} > 0, " (worse)", "")'
     else:
-        ending = '" vs " & FORMAT(EOMONTH(last_day, -1), "mmmm")'
+        ending = ""
     return [
-        MONTH_NAMES[0],
         f'VAR arrow = SWITCH(TRUE(), {change} > 0, "▲ ", {change} < 0, "▼ ", "")',
-        f'RETURN IF(ISBLANK({change}), "", arrow & {size} & {ending})',
+        f'RETURN IF(ISBLANK({change}), "", arrow & {size}{ending})',
     ]
 
 

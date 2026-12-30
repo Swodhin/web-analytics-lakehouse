@@ -1376,9 +1376,8 @@
             "name": "Sessions vs month before",
             "description": "Text under the Sessions headline number.",
             "expression": [
-              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
               "VAR arrow = SWITCH(TRUE(), [sessions_change] > 0, \"▲ \", [sessions_change] < 0, \"▼ \", \"\")",
-              "RETURN IF(ISBLANK([sessions_change]), \"\", arrow & FORMAT(ABS([sessions_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+              "RETURN IF(ISBLANK([sessions_change]), \"\", arrow & FORMAT(ABS([sessions_change]), \"0.0%\"))"
             ]
           },
           {
@@ -1392,9 +1391,8 @@
             "name": "Purchases vs month before",
             "description": "Text under the Purchases headline number.",
             "expression": [
-              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
               "VAR arrow = SWITCH(TRUE(), [purchases_change] > 0, \"▲ \", [purchases_change] < 0, \"▼ \", \"\")",
-              "RETURN IF(ISBLANK([purchases_change]), \"\", arrow & FORMAT(ABS([purchases_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+              "RETURN IF(ISBLANK([purchases_change]), \"\", arrow & FORMAT(ABS([purchases_change]), \"0.0%\"))"
             ]
           },
           {
@@ -1408,9 +1406,8 @@
             "name": "Revenue vs month before",
             "description": "Text under the Revenue headline number.",
             "expression": [
-              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
               "VAR arrow = SWITCH(TRUE(), [revenue_change] > 0, \"▲ \", [revenue_change] < 0, \"▼ \", \"\")",
-              "RETURN IF(ISBLANK([revenue_change]), \"\", arrow & FORMAT(ABS([revenue_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+              "RETURN IF(ISBLANK([revenue_change]), \"\", arrow & FORMAT(ABS([revenue_change]), \"0.0%\"))"
             ]
           },
           {
@@ -1424,9 +1421,8 @@
             "name": "Conversion rate vs month before",
             "description": "Text under the Conversion rate headline number.",
             "expression": [
-              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
               "VAR arrow = SWITCH(TRUE(), [conversion_rate_change] > 0, \"▲ \", [conversion_rate_change] < 0, \"▼ \", \"\")",
-              "RETURN IF(ISBLANK([conversion_rate_change]), \"\", arrow & FORMAT(ABS([conversion_rate_change]) * 100, \"0.00\") & \" pts\" & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+              "RETURN IF(ISBLANK([conversion_rate_change]), \"\", arrow & FORMAT(ABS([conversion_rate_change]) * 100, \"0.00\") & \" pts\")"
             ]
           },
           {
@@ -1440,7 +1436,6 @@
             "name": "Bounce rate vs month before",
             "description": "Text under the Bounce rate headline number.",
             "expression": [
-              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
               "VAR arrow = SWITCH(TRUE(), [bounce_rate_change] > 0, \"▲ \", [bounce_rate_change] < 0, \"▼ \", \"\")",
               "RETURN IF(ISBLANK([bounce_rate_change]), \"\", arrow & FORMAT(ABS([bounce_rate_change]) * 100, \"0.0\") & \" pts\" & SWITCH(TRUE(), [bounce_rate_change] < 0, \" (better)\", [bounce_rate_change] > 0, \" (worse)\", \"\"))"
             ]
@@ -1456,9 +1451,8 @@
             "name": "Users vs month before",
             "description": "Text under the Users headline number.",
             "expression": [
-              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
               "VAR arrow = SWITCH(TRUE(), [users_change] > 0, \"▲ \", [users_change] < 0, \"▼ \", \"\")",
-              "RETURN IF(ISBLANK([users_change]), \"\", arrow & FORMAT(ABS([users_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+              "RETURN IF(ISBLANK([users_change]), \"\", arrow & FORMAT(ABS([users_change]), \"0.0%\"))"
             ]
           },
           {
@@ -1472,9 +1466,8 @@
             "name": "Average order value vs month before",
             "description": "Text under the Average order value headline number.",
             "expression": [
-              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
               "VAR arrow = SWITCH(TRUE(), [average_order_value_change] > 0, \"▲ \", [average_order_value_change] < 0, \"▼ \", \"\")",
-              "RETURN IF(ISBLANK([average_order_value_change]), \"\", arrow & FORMAT(ABS([average_order_value_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+              "RETURN IF(ISBLANK([average_order_value_change]), \"\", arrow & FORMAT(ABS([average_order_value_change]), \"0.0%\"))"
             ]
           },
           {
