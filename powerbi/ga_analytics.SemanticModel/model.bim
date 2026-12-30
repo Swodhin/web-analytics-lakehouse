@@ -293,6 +293,148 @@
             "formatString": "#,0"
           },
           {
+            "name": "sessions_product_view",
+            "expression": "IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE()) + 0)",
+            "description": "Number of sessions with a product detail view.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions with a product detail view\", \"product view sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_cart",
+            "expression": "IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE()) + 0)",
+            "description": "Number of sessions with an add to cart.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions with an add to cart\", \"cart sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_checkout",
+            "expression": "IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE()) + 0)",
+            "description": "Number of sessions with a checkout step.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions with a checkout step\", \"checkout sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_purchase",
+            "expression": "IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_purchase] = TRUE()) + 0)",
+            "description": "Number of sessions with at least one transaction.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions with at least one transaction\", \"purchase sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "product_view_rate",
+            "expression": "IF([sessions_count] > 0, DIVIDE([sessions_product_view], [sessions_count]))",
+            "description": "Sessions with a product detail view divided by all sessions, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share of sessions with a product detail view\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "cart_rate",
+            "expression": "IF([sessions_count] > 0, DIVIDE([sessions_cart], [sessions_count]))",
+            "description": "Sessions with an add to cart divided by all sessions, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share of sessions with an add to cart\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "checkout_rate",
+            "expression": "IF([sessions_count] > 0, DIVIDE([sessions_checkout], [sessions_count]))",
+            "description": "Sessions with a checkout step divided by all sessions, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share of sessions with a checkout step\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_product_view",
+            "expression": [
+              "VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE())",
+              "VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE(), sessions[reached_cart] = TRUE())",
+              "RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))"
+            ],
+            "description": "Share of the sessions with a product detail view that have no add to cart, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"drop-off after product view\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_cart",
+            "expression": [
+              "VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE())",
+              "VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE(), sessions[reached_checkout] = TRUE())",
+              "RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))"
+            ],
+            "description": "Share of the sessions with an add to cart that have no checkout step, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"drop-off after cart\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_checkout",
+            "expression": [
+              "VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE())",
+              "VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE(), sessions[reached_purchase] = TRUE())",
+              "RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))"
+            ],
+            "description": "Share of the sessions with a checkout step that have no transaction, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"drop-off after checkout\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
             "name": "sessions_this_month",
             "expression": [
               "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
@@ -1524,6 +1666,23 @@
             "expression": [
               "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [conversion_rate])",
               "RETURN IF([conversion_rate] = highest, \"#F2B84B\", \"#4F8A72\")"
+            ]
+          },
+          {
+            "name": "Funnel headline",
+            "description": "Headline of the Funnel page: the step after which the largest share of sessions stops.",
+            "expression": [
+              "VAR after_view = [drop_after_product_view]",
+              "VAR after_cart = [drop_after_cart]",
+              "VAR after_checkout = [drop_after_checkout]",
+              "VAR biggest = MAX(MAX(after_view, after_cart), after_checkout)",
+              "RETURN SWITCH(",
+              "    TRUE(),",
+              "    ISBLANK(after_view), \"No product views for these filters\",",
+              "    after_view = biggest, \"The biggest drop is after the product view: \" & FORMAT(biggest, \"0%\") & \" do not add to cart\",",
+              "    after_cart = biggest, \"The biggest drop is after add to cart: \" & FORMAT(biggest, \"0%\") & \" do not start checkout\",",
+              "    \"The biggest drop is after checkout: \" & FORMAT(biggest, \"0%\") & \" do not buy\"",
+              ")"
             ]
           }
         ]

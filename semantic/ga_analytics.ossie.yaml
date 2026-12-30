@@ -751,6 +751,154 @@ metrics:
         - dialect: DAX
           expression: SUM(sessions[transactions])
 
+# Funnel: product view, add to cart, checkout, purchase. A session counts for
+# every step it reached, even if it skipped an earlier one. For the share of
+# sessions that reach the last step, use conversion_rate.
+  - name: sessions_product_view
+    description: >
+      Number of sessions with a product detail view.
+    ai_context:
+      synonyms: ["sessions with a product detail view", "product view sessions"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_product_view THEN 1 ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE()) + 0)
+
+  - name: sessions_cart
+    description: >
+      Number of sessions with an add to cart.
+    ai_context:
+      synonyms: ["sessions with an add to cart", "cart sessions"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_cart THEN 1 ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE()) + 0)
+
+  - name: sessions_checkout
+    description: >
+      Number of sessions with a checkout step.
+    ai_context:
+      synonyms: ["sessions with a checkout step", "checkout sessions"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_checkout THEN 1 ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE()) + 0)
+
+  - name: sessions_purchase
+    description: >
+      Number of sessions with at least one transaction.
+    ai_context:
+      synonyms: ["sessions with at least one transaction", "purchase sessions"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_purchase THEN 1 ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_purchase] = TRUE()) + 0)
+
+  - name: product_view_rate
+    description: >
+      Sessions with a product detail view divided by all sessions, from 0 to 1.
+    ai_context:
+      synonyms: ["share of sessions with a product detail view"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_product_view THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            IF([sessions_count] > 0, DIVIDE([sessions_product_view], [sessions_count]))
+
+  - name: cart_rate
+    description: >
+      Sessions with an add to cart divided by all sessions, from 0 to 1.
+    ai_context:
+      synonyms: ["share of sessions with an add to cart"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_cart THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            IF([sessions_count] > 0, DIVIDE([sessions_cart], [sessions_count]))
+
+  - name: checkout_rate
+    description: >
+      Sessions with a checkout step divided by all sessions, from 0 to 1.
+    ai_context:
+      synonyms: ["share of sessions with a checkout step"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_checkout THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            IF([sessions_count] > 0, DIVIDE([sessions_checkout], [sessions_count]))
+
+  - name: drop_after_product_view
+    description: >
+      Share of the sessions with a product detail view that have no add to cart,
+      from 0 to 1.
+    ai_context:
+      synonyms: ["drop-off after product view"]
+    expression:
+      sql: >-
+        1 - 1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_product_view AND sessions.reached_cart THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_product_view THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE())
+            VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE(), sessions[reached_cart] = TRUE())
+            RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))
+
+  - name: drop_after_cart
+    description: >
+      Share of the sessions with an add to cart that have no checkout step,
+      from 0 to 1.
+    ai_context:
+      synonyms: ["drop-off after cart"]
+    expression:
+      sql: >-
+        1 - 1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_cart AND sessions.reached_checkout THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_cart THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE())
+            VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE(), sessions[reached_checkout] = TRUE())
+            RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))
+
+  - name: drop_after_checkout
+    description: >
+      Share of the sessions with a checkout step that have no transaction,
+      from 0 to 1.
+    ai_context:
+      synonyms: ["drop-off after checkout"]
+    expression:
+      sql: >-
+        1 - 1.0 * SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_checkout AND sessions.reached_purchase THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN sessions.is_counted_session AND sessions.reached_checkout THEN 1 ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE())
+            VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE(), sessions[reached_purchase] = TRUE())
+            RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))
+
 # Month comparison: this month, the month before it, and the change.
 #   DAX  "this month" is the last month in the report's month filter. With no
 #        month picked it is the latest month loaded.

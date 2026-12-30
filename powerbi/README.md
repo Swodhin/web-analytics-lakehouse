@@ -95,7 +95,8 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 | Overview | One month against the month before it: sessions, users, revenue, conversion rate, average order value and bounce rate, each with its change; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built |
 | Metric check | All seven metrics by channel, to compare with `publish_serving` | Built |
 | Acquisition | Which channels and campaigns bring sessions, purchases and revenue: sessions, revenue and conversion rate by channel, all traffic sources, and the named campaigns | Built, first page in the dark design |
-| Funnel, Products, Audience | Guide v3, section 10 | Not built yet |
+| Funnel | Where sessions stop before buying: sessions that reach each step, the share lost after each step, cart abandonment, and the steps by channel and by device | Built, dark design |
+| Products, Audience | Guide v3, section 10 | Not built yet |
 
 The whole Overview page shows one month: the month picked in the filter, or the
 latest month when none is picked. The header, the chart titles and the table name
@@ -122,15 +123,23 @@ channels in the same order, by sessions. Campaigns named `Unknown` (about 97% of
 sessions) are left out of the campaign table only. The page buttons leave out
 Metric check; it is still a tab at the bottom of Desktop.
 
+The Funnel page also adds up every month when no month is picked. A session counts
+for every step it reached, even if it skipped an earlier one. The share lost after a
+step looks only at the sessions that reached that step. Cart abandonment is different
+from the share lost after add to cart: it counts carts without a purchase, not carts
+without a checkout.
+
 After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
-Colours, card borders and the page background come from one theme file,
+Colours, card borders and the page background of Overview and Metric check come from one theme file,
 `ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json`,
-so every page looks the same.
+and the pages in the dark design set their own colours.
 
 ![Overview page, March 2017 against February 2017](../docs/screenshots/overview.jpg)
 
 ![Acquisition page, December 2016 to March 2017](../docs/screenshots/acquisition.jpg)
+
+![Funnel page, December 2016 to March 2017](../docs/screenshots/funnel.jpg)
 
 If the Postgres server or database is different on your machine, change it in
 Desktop under *Transform data > Edit parameters* (`PostgresServer`,

@@ -85,6 +85,16 @@ def test_every_metric_becomes_a_measure(bim):
         "average_order_value",
         "cart_abandonment",
         "purchases",
+        "sessions_product_view",
+        "sessions_cart",
+        "sessions_checkout",
+        "sessions_purchase",
+        "product_view_rate",
+        "cart_rate",
+        "checkout_rate",
+        "drop_after_product_view",
+        "drop_after_cart",
+        "drop_after_checkout",
     }
     assert "COUNTROWS(sessions)" in str(measures(bim)["sessions_count"]["expression"])
 
@@ -132,12 +142,12 @@ def test_metric_sql_comes_from_ossie():
 
 
 SESSIONS = """
-    (VALUES (DATE '2016-12-01', 'ann', true, true,  false, false, 0, 0.00),
-            (DATE '2016-12-31', 'ann', true, false, true,  true,  2, 30.00),
-            (DATE '2017-01-01', 'bob', true, false, true,  false, 0, 0.00),
-            (DATE '2017-01-31', 'cat', true, false, false, true,  1, 15.00))
-    AS sessions(session_date, visitor_key, is_counted_session, is_bounce, reached_cart, reached_purchase,
-                transactions, revenue_usd)
+    (VALUES (DATE '2016-12-01', 'ann', true, true,  false, false, false, false, 0, 0.00),
+            (DATE '2016-12-31', 'ann', true, false, true,  true,  true,  true,  2, 30.00),
+            (DATE '2017-01-01', 'bob', true, false, true,  true,  false, false, 0, 0.00),
+            (DATE '2017-01-31', 'cat', true, false, false, false, true,  true,  1, 15.00))
+    AS sessions(session_date, visitor_key, is_counted_session, is_bounce, reached_product_view, reached_cart,
+                reached_checkout, reached_purchase, transactions, revenue_usd)
 """
 
 
@@ -164,6 +174,16 @@ def test_metric_sql_gives_the_right_numbers():
         "average_order_value": 15,
         "cart_abandonment": 0.5,
         "purchases": 3,
+        "sessions_product_view": 2,
+        "sessions_cart": 2,
+        "sessions_checkout": 2,
+        "sessions_purchase": 2,
+        "product_view_rate": 0.5,
+        "cart_rate": 0.5,
+        "checkout_rate": 0.5,
+        "drop_after_product_view": 0,
+        "drop_after_cart": 0.5,
+        "drop_after_checkout": 0,
     }
 
 

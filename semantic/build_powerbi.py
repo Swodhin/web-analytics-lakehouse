@@ -66,6 +66,16 @@ MEASURE_FORMATS = {
     "average_order_value": "$#,0.00",
     "cart_abandonment": "0.00%",
     "purchases": "#,0",
+    "sessions_product_view": "#,0",
+    "sessions_cart": "#,0",
+    "sessions_checkout": "#,0",
+    "sessions_purchase": "#,0",
+    "product_view_rate": "0.0%",
+    "cart_rate": "0.0%",
+    "checkout_rate": "0.0%",
+    "drop_after_product_view": "0.0%",
+    "drop_after_cart": "0.0%",
+    "drop_after_checkout": "0.0%",
 }
 MEASURE_FOLDER = "Metrics"
 
@@ -252,6 +262,30 @@ def acquisition_measures() -> dict[str, tuple[str, list[str]]]:
     return texts
 
 
+def funnel_measures() -> dict[str, tuple[str, list[str]]]:
+    """Name -> (description, DAX) of the headline on the Funnel page."""
+    return {
+        "Funnel headline": (
+            "Headline of the Funnel page: the step after which the largest share of sessions stops.",
+            [
+                "VAR after_view = [drop_after_product_view]",
+                "VAR after_cart = [drop_after_cart]",
+                "VAR after_checkout = [drop_after_checkout]",
+                "VAR biggest = MAX(MAX(after_view, after_cart), after_checkout)",
+                "RETURN SWITCH(",
+                "    TRUE(),",
+                '    ISBLANK(after_view), "No product views for these filters",',
+                '    after_view = biggest, "The biggest drop is after the product view: "'
+                ' & FORMAT(biggest, "0%") & " do not add to cart",',
+                '    after_cart = biggest, "The biggest drop is after add to cart: "'
+                ' & FORMAT(biggest, "0%") & " do not start checkout",',
+                '    "The biggest drop is after checkout: " & FORMAT(biggest, "0%") & " do not buy"',
+                ")",
+            ],
+        )
+    }
+
+
 def text_measures() -> dict[str, tuple[str, list[str]]]:
     """Name -> (description, DAX) of the texts that name the two months on the page."""
     both = (
@@ -286,7 +320,7 @@ def text_measures() -> dict[str, tuple[str, list[str]]]:
             f"Colour of the text under the {name} headline number: better or worse.",
             headline_color(prefix),
         )
-    texts |= acquisition_measures()
+    texts |= acquisition_measures() | funnel_measures()
     return texts
 
 

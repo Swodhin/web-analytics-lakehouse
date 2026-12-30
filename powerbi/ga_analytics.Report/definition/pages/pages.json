@@ -3,6 +3,7 @@
   "pageOrder": [
     "overview",
     "acquisition",
+    "funnel",
     "metric_check"
   ],
   "activePageName": "overview"
