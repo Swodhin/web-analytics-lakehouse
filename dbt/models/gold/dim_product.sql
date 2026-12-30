@@ -18,7 +18,8 @@
   Product category: the source has one clean category on purchase rows
   ("Drinkware"), but the menu path of the page on the others
   ("Home/Drinkware/Mugs and Cups/"). We take the first of these that exists:
-    1. the category on the product's own purchase rows
+    1. the category on the product's own purchase rows. The latest one, because
+       the shop moved some products to another category in March 2017
     2. the purchase category of another code in the same product group
     3. the main part of the menu path seen most often for the group
     4. Unknown
