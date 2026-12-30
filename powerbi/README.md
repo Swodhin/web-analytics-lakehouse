@@ -122,7 +122,8 @@ filters. The orange bar is the highest one in each chart. The three charts list 
 channels in the same order, by sessions. Campaigns named `Unknown` (about 97% of
 sessions) are left out of the campaign table only.
 
-The pages have no buttons of their own: the tabs at the bottom of Desktop change the page.
+The buttons at the top of every page change the page. The orange one is the page that is
+open. In Desktop, hold Ctrl while clicking them.
 
 The Funnel page also adds up every month when no month is picked. A session counts
 for every step it reached, even if it skipped an earlier one. The share lost after a
