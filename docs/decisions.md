@@ -303,6 +303,9 @@ are rebuilt on every run. The variable `gold_end_date` in
   product appears under many menus. `product_category` is the category from the
   product's purchase rows, else from another code in its product group, else the
   main part of the menu path seen most often. The original paths stay in silver.
+  The shop moved 11 products to another category in March 2017, such as journals
+  from Office to Notebooks & Journals. The latest category counts for all of a
+  product's sales, also the older ones, so each product stays in one category.
 - *The same purchase twice in one order counts twice.* 39 orders in the source
   year have a purchase with the same items and amount more than once: 74 extra
   purchases, $4,568. Each time the customer added to the cart and went through
