@@ -1,0 +1,67 @@
+{
+  "name": "Web analytics report",
+  "dataColors": [
+    "#1F4E8F",
+    "#B8570B",
+    "#8A94A3",
+    "#2F7F79",
+    "#7A5195",
+    "#C28A00"
+  ],
+  "foreground": "#1B2430",
+  "background": "#FFFFFF",
+  "tableAccent": "#1F4E8F",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#E1E4E8"
+              }
+            },
+            "radius": 8
+          }
+        ],
+        "title": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#1B2430"
+              }
+            },
+            "bold": true,
+            "fontSize": 12
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F2F3F5"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}

@@ -4,6 +4,8 @@ They run the real Ossie converter on the real model, then check the
 post-processing that makes the output usable in Power BI Desktop.
 """
 
+import json
+
 import pytest
 import yaml
 
@@ -177,3 +179,29 @@ def test_every_metric_has_sql_and_dax():
         dialects = {d["dialect"] for d in expression.get("nonportable_dialects", [])}
         assert expression.get("sql"), metric["name"]
         assert "DAX" in dialects, metric["name"]
+
+
+def fields_used(node):
+    """Every (kind, table, name) a report visual refers to."""
+    if isinstance(node, dict):
+        for kind in ("Measure", "Column"):
+            if isinstance(node.get(kind), dict) and "Property" in node[kind]:
+                yield kind, node[kind]["Expression"]["SourceRef"]["Entity"], node[kind]["Property"]
+        node = list(node.values())
+    if isinstance(node, list):
+        for item in node:
+            yield from fields_used(item)
+
+
+def test_report_only_uses_fields_in_the_model(bim):
+    """A metric or column renamed in the Ossie model must be renamed in the report too."""
+    known = {("Column", t["name"], c["name"]) for t in bim["model"]["tables"] for c in t["columns"]}
+    known |= {
+        ("Measure", t["name"], m["name"]) for t in bim["model"]["tables"] for m in t.get("measures", [])
+    }
+    visuals = list((ROOT / "powerbi/ga_analytics.Report/definition/pages").glob("*/visuals/*/visual.json"))
+    assert visuals
+    for path in visuals:
+        # Only the fields put on the visual; filters may refer to tables by a short alias.
+        query = json.loads(path.read_text(encoding="utf-8"))["visual"].get("query", {})
+        assert set(fields_used(query)) <= known, path.parent.name
