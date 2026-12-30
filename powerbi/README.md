@@ -7,7 +7,7 @@ saved as plain text files, so they live in Git like code.
 |---|---|---|
 | `ga_analytics.SemanticModel/model.bim` | Tables, relationship and DAX measures | **Generated** from `semantic/ga_analytics.ossie.yaml` by `semantic/build_powerbi.py`. Never edit by hand. |
 | `ga_analytics.SemanticModel/definition.pbism` | Says "this folder is a semantic model" | Written once by hand |
-| `ga_analytics.Report/` | Report pages and visuals | By hand, in Power BI Desktop |
+| `ga_analytics.Report/` | Report pages and visuals | Power BI Desktop, or by editing the JSON files |
 | `ga_analytics.pbip` | The file you double-click | Written once by hand |
 
 To change a metric, change the Ossie YAML and regenerate. Do not change
@@ -67,9 +67,40 @@ Then in Power BI Desktop:
    (folder *Metrics*, table *sessions*).
 4. **It works if the table shows the same numbers `publish_serving` printed.**
    Tick `channels > channel_grouping` too, to test a join.
-5. Close Desktop **without saving** for this test. Saving rewrites
-   `model.bim` in Desktop's own format, and CI would then report drift. If you
-   saved by accident: `git checkout -- powerbi`.
+5. Close Desktop without saving when nothing in the report was changed.
+
+## Change a report page and save it
+
+Saving in Desktop writes two things: the report pages, which belong in Git,
+and `model.bim` in Desktop's own format, which does not. Regenerating
+`model.bim` after every save keeps the pages and brings the model back:
+
+1. Change the page in Desktop, save, and close Desktop.
+2. Regenerate the model:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m semantic.build_powerbi
+   ```
+
+3. Run `git status`. The changes must be in `powerbi/ga_analytics.Report/`, and
+   `model.bim` must not be listed. Commit the report files.
+
+A measure or relationship made in Desktop is lost in step 2. Add it to
+`semantic/ga_analytics.ossie.yaml` instead.
+
+## Report pages
+
+| Page | Contents | Status |
+|---|---|---|
+| Overview | Sessions, users, revenue, conversion rate, average order value and bounce rate; sessions and revenue per day; filters for month, device, country and channel | Built. Month-over-month change is still to be added. |
+| Metric check | All seven metrics by channel, to compare with `publish_serving` | Built |
+| Acquisition, Funnel, Products, Audience | Guide v3, section 10 | Not built yet |
+
+Colours, card borders and the page background come from one theme file,
+`ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json`,
+so every page looks the same.
+
+![Overview page, December 2016](../docs/screenshots/overview.jpg)
 
 If the Postgres server or database is different on your machine, change it in
 Desktop under *Transform data > Edit parameters* (`PostgresServer`,

@@ -217,7 +217,8 @@ equal the SQL results.
 - Power BI logs in as the `ducklake` owner. Before anything beyond a laptop,
   add a read-only role that can only read `serving`.
 - Power BI Desktop rewrites `model.bim` when it saves. CI's drift check
-  (`build_powerbi.py --check`) catches that; regenerate instead of saving.
+  (`build_powerbi.py --check`) catches that. Run `build_powerbi.py` after every
+  save: it restores `model.bim` and leaves the report pages alone.
 
 ## ADR-010: Airflow runs the pipeline from its own image, as commands
 
