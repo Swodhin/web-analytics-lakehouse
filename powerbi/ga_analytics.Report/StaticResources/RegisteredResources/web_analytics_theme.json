@@ -1,16 +1,24 @@
 {
   "name": "Web analytics report",
   "dataColors": [
-    "#1F4E8F",
-    "#B8570B",
-    "#8A94A3",
-    "#2F7F79",
-    "#7A5195",
-    "#C28A00"
+    "#4F8A72",
+    "#F2B84B",
+    "#A7BCB2",
+    "#0E1F1A",
+    "#1F3D33",
+    "#A86A0C",
+    "#162C25",
+    "#E9F0EC",
+    "#8CC5F2",
+    "#F0935A"
   ],
-  "foreground": "#1B2430",
-  "background": "#FFFFFF",
-  "tableAccent": "#1F4E8F",
+  "foreground": "#E9F0EC",
+  "background": "#162C25",
+  "tableAccent": "#F2B84B",
+  "foregroundNeutralSecondary": "#A7BCB2",
+  "foregroundNeutralTertiary": "#A7BCB2",
+  "backgroundLight": "#1F3D33",
+  "backgroundNeutral": "#1F3D33",
   "visualStyles": {
     "*": {
       "*": {
@@ -19,7 +27,7 @@
             "show": true,
             "color": {
               "solid": {
-                "color": "#FFFFFF"
+                "color": "#162C25"
               }
             },
             "transparency": 0
@@ -30,17 +38,17 @@
             "show": true,
             "color": {
               "solid": {
-                "color": "#E1E4E8"
+                "color": "#162C25"
               }
             },
-            "radius": 8
+            "radius": 12
           }
         ],
         "title": [
           {
             "fontColor": {
               "solid": {
-                "color": "#1B2430"
+                "color": "#E9F0EC"
               }
             },
             "bold": true,
@@ -55,7 +63,17 @@
           {
             "color": {
               "solid": {
-                "color": "#F2F3F5"
+                "color": "#0E1F1A"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#0E1F1A"
               }
             },
             "transparency": 0

@@ -5,6 +5,7 @@ post-processing that makes the output usable in Power BI Desktop.
 """
 
 import json
+import re
 
 import pytest
 import yaml
@@ -267,6 +268,14 @@ def fields_used(node):
     if isinstance(node, list):
         for item in node:
             yield from fields_used(item)
+
+
+def test_pages_take_every_colour_from_the_theme():
+    """A new theme must change every page, so no page may hold a colour of its own."""
+    pages = list((ROOT / "powerbi/ga_analytics.Report/definition/pages").glob("**/*.json"))
+    assert pages
+    for path in pages:
+        assert not re.findall(r"#[0-9A-Fa-f]{6}\b", path.read_text(encoding="utf-8")), path
 
 
 def test_report_only_uses_fields_in_the_model(bim):

@@ -95,11 +95,17 @@ HEADLINE_ONLY_ROWS = (
     ("Users", "users", "#,0", None),
     ("Average order value", "average_order_value", "$#,0.00", None),
 )
-# A fall in these metrics is good news. The colours are the first two of the report theme.
+# A fall in these metrics is good news.
 LOWER_IS_BETTER = ("bounce_rate",)
-BETTER_COLOR, WORSE_COLOR, SAME_COLOR = "#8CC5F2", "#F0935A", "#A7BCB2"
+# DAX can only return a colour as text, so the colours are read from the report theme here.
+THEME = (
+    Path(__file__).resolve().parent.parent
+    / "powerbi/ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json"
+)
+_COLORS = json.loads(THEME.read_text(encoding="utf-8"))["dataColors"]
 # Bars on the Acquisition page: the highest one, and the rest.
-TOP_BAR_COLOR, BAR_COLOR = "#F2B84B", "#4F8A72"
+BAR_COLOR, TOP_BAR_COLOR = _COLORS[0], _COLORS[1]
+SAME_COLOR, BETTER_COLOR, WORSE_COLOR = _COLORS[2], _COLORS[8], _COLORS[9]
 COMPARISON_COLUMNS = {
     "Previous month": "previous_month",
     "This month": "this_month",

@@ -131,9 +131,27 @@ without a checkout.
 
 After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
-Colours, card borders and the page background of Metric check come from one theme file,
-`ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json`,
-and the pages in the dark design set their own colours.
+Every colour comes from one theme file,
+`ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json`.
+The pages hold no colours of their own; they point to a place in the `dataColors` list:
+
+| Place | Used for |
+|---|---|
+| 1 | Bars |
+| 2 | Highlight: highest bar, this month, selected page button |
+| 3 | Quiet text, month before |
+| 4 | Page background |
+| 5 | Filter boxes and table lines |
+| 6 | Purchase bar on Funnel |
+| 7 | Tiles |
+| 8 | Text, and the plate behind the logo |
+| 9, 10 | Better and worse |
+
+Power BI lets a page use the first 8 places only. To change the look, change the colours
+in this file, also where they repeat under `visualStyles`, and run
+`python -m semantic.build_powerbi`, because the measures that return a colour read them too.
+
+The logo is `ycotek_logo.png` in the same folder.
 
 ![Overview page, March 2017 against February 2017](../docs/screenshots/overview.jpg)
 
