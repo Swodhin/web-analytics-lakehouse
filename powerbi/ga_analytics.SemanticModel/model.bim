@@ -1476,6 +1476,55 @@
             "expression": [
               "SWITCH(TRUE(), [average_order_value_change] > 0, \"#1F4E8F\", [average_order_value_change] < 0, \"#B8570B\", \"#5B6673\")"
             ]
+          },
+          {
+            "name": "Months shown",
+            "description": "The months on the page: the month picked, or the first and last month loaded.",
+            "expression": [
+              "VAR first_month = FORMAT(MIN(dates[date_day]), \"mmmm yyyy\")",
+              "VAR last_month = FORMAT(MAX(dates[date_day]), \"mmmm yyyy\")",
+              "RETURN IF(first_month = last_month, first_month, first_month & \" to \" & last_month)"
+            ]
+          },
+          {
+            "name": "Acquisition headline",
+            "description": "Headline of the Acquisition page: the channel with the most sessions and with the most revenue.",
+            "expression": [
+              "VAR by_sessions = MAXX(TOPN(1, VALUES(channels[channel_grouping]), [sessions_count]), channels[channel_grouping])",
+              "VAR by_revenue = MAXX(TOPN(1, VALUES(channels[channel_grouping]), [revenue]), channels[channel_grouping])",
+              "RETURN SWITCH(",
+              "    TRUE(),",
+              "    ISBLANK([sessions_count]), \"No sessions for these filters\",",
+              "    HASONEVALUE(channels[channel_grouping]), by_sessions & \" only\",",
+              "    [revenue] = 0, by_sessions & \" brings the most sessions, but no channel has revenue\",",
+              "    by_sessions = by_revenue, by_sessions & \" brings the most sessions and revenue\",",
+              "    by_sessions & \" brings the most sessions, \" & by_revenue & \" the most revenue\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Channel color sessions_count",
+            "description": "Bar colour by channel: strong for the highest sessions_count, pale for the rest.",
+            "expression": [
+              "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [sessions_count])",
+              "RETURN IF([sessions_count] = highest, \"#17694C\", \"#93BFA9\")"
+            ]
+          },
+          {
+            "name": "Channel color revenue",
+            "description": "Bar colour by channel: strong for the highest revenue, pale for the rest.",
+            "expression": [
+              "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [revenue])",
+              "RETURN IF([revenue] = highest, \"#17694C\", \"#93BFA9\")"
+            ]
+          },
+          {
+            "name": "Channel color conversion_rate",
+            "description": "Bar colour by channel: strong for the highest conversion_rate, pale for the rest.",
+            "expression": [
+              "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [conversion_rate])",
+              "RETURN IF([conversion_rate] = highest, \"#17694C\", \"#93BFA9\")"
+            ]
           }
         ]
       }

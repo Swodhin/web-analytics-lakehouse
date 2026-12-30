@@ -94,7 +94,8 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 |---|---|---|
 | Overview | One month against the month before it: sessions, users, revenue, conversion rate, average order value and bounce rate, each with its change; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built |
 | Metric check | All seven metrics by channel, to compare with `publish_serving` | Built |
-| Acquisition, Funnel, Products, Audience | Guide v3, section 10 | Not built yet |
+| Acquisition | Which channels and campaigns bring sessions, purchases and revenue: sessions, revenue and conversion rate by channel, all traffic sources, and the named campaigns | Built, first page in the report's own look |
+| Funnel, Products, Audience | Guide v3, section 10 | Not built yet |
 
 The whole Overview page shows one month: the month picked in the filter, or the
 latest month when none is picked. The header, the chart titles and the table name
@@ -114,6 +115,12 @@ The numbers come from metrics in the Ossie model. The `month_comparison` table i
 `model.bim` only holds row names, texts and colours, and is written by
 `semantic/build_powerbi.py`.
 
+The Acquisition page adds up every month when no month is picked, and its header
+says which months are shown. The headline is a text measure, so it follows the
+filters. The dark bar is the highest one in each chart. The three charts list the
+channels in the same order, by sessions. Campaigns named `Unknown` (about 97% of
+sessions) are left out of the campaign table only.
+
 After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
 Colours, card borders and the page background come from one theme file,
@@ -121,6 +128,8 @@ Colours, card borders and the page background come from one theme file,
 so every page looks the same.
 
 ![Overview page, March 2017 against February 2017](../docs/screenshots/overview.jpg)
+
+![Acquisition page, December 2016 to March 2017](../docs/screenshots/acquisition.jpg)
 
 If the Postgres server or database is different on your machine, change it in
 Desktop under *Transform data > Edit parameters* (`PostgresServer`,

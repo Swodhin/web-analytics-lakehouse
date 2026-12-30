@@ -88,6 +88,8 @@ HEADLINE_ONLY_ROWS = (
 # A fall in these metrics is good news. The colours are the first two of the report theme.
 LOWER_IS_BETTER = ("bounce_rate",)
 BETTER_COLOR, WORSE_COLOR, SAME_COLOR = "#1F4E8F", "#B8570B", "#5B6673"
+# Bars on the Acquisition page: the highest one, and the rest.
+TOP_BAR_COLOR, BAR_COLOR = "#17694C", "#93BFA9"
 COMPARISON_COLUMNS = {
     "Previous month": "previous_month",
     "This month": "this_month",
@@ -207,6 +209,49 @@ def headline_color(prefix: str) -> list[str]:
     return [f'SWITCH(TRUE(), {change} > 0, "{up}", {change} < 0, "{down}", "{SAME_COLOR}")']
 
 
+def acquisition_measures() -> dict[str, tuple[str, list[str]]]:
+    """Name -> (description, DAX) of the texts and bar colours on the Acquisition page."""
+    channel = "channels[channel_grouping]"
+
+    def leader(metric: str) -> str:
+        return f"MAXX(TOPN(1, VALUES({channel}), [{metric}]), {channel})"
+
+    texts = {
+        "Months shown": (
+            "The months on the page: the month picked, or the first and last month loaded.",
+            [
+                'VAR first_month = FORMAT(MIN(dates[date_day]), "mmmm yyyy")',
+                'VAR last_month = FORMAT(MAX(dates[date_day]), "mmmm yyyy")',
+                'RETURN IF(first_month = last_month, first_month, first_month & " to " & last_month)',
+            ],
+        ),
+        "Acquisition headline": (
+            "Headline of the Acquisition page: the channel with the most sessions and with the most revenue.",
+            [
+                f"VAR by_sessions = {leader('sessions_count')}",
+                f"VAR by_revenue = {leader('revenue')}",
+                "RETURN SWITCH(",
+                "    TRUE(),",
+                '    ISBLANK([sessions_count]), "No sessions for these filters",',
+                f'    HASONEVALUE({channel}), by_sessions & " only",',
+                '    [revenue] = 0, by_sessions & " brings the most sessions, but no channel has revenue",',
+                '    by_sessions = by_revenue, by_sessions & " brings the most sessions and revenue",',
+                '    by_sessions & " brings the most sessions, " & by_revenue & " the most revenue"',
+                ")",
+            ],
+        ),
+    }
+    for metric in ("sessions_count", "revenue", "conversion_rate"):
+        texts[f"Channel color {metric}"] = (
+            f"Bar colour by channel: strong for the highest {metric}, pale for the rest.",
+            [
+                f"VAR highest = MAXX(ALLSELECTED({channel}), [{metric}])",
+                f'RETURN IF([{metric}] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',
+            ],
+        )
+    return texts
+
+
 def text_measures() -> dict[str, tuple[str, list[str]]]:
     """Name -> (description, DAX) of the texts that name the two months on the page."""
     both = (
@@ -241,6 +286,7 @@ def text_measures() -> dict[str, tuple[str, list[str]]]:
             f"Colour of the text under the {name} headline number: better or worse.",
             headline_color(prefix),
         )
+    texts |= acquisition_measures()
     return texts
 
 
