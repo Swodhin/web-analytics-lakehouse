@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "acq_months",
   "position": {
-    "x": 228,
-    "y": 10,
-    "z": 7000,
+    "x": 24,
+    "y": 68,
+    "z": 6000,
     "height": 56,
-    "width": 1032,
-    "tabOrder": 7000
+    "width": 1100,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "textbox",
@@ -57,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#17694C'"
+                      "Value": "'#F2B84B'"
                     }
                   }
                 }
@@ -66,14 +66,14 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10D"
                 }
               }
             },
             "bold": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }

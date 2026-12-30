@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "acq_campaigns",
   "position": {
-    "x": 780,
-    "y": 434,
-    "z": 14000,
-    "height": 274,
-    "width": 480,
-    "tabOrder": 14000
+    "x": 700,
+    "y": 470,
+    "z": 16000,
+    "height": 238,
+    "width": 552,
+    "tabOrder": 16000
   },
   "visual": {
     "visualType": "tableEx",
@@ -155,7 +155,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#E3DAC3'"
+                      "Value": "'#2A4A3F'"
                     }
                   }
                 }
@@ -166,7 +166,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#17694C'"
+                      "Value": "'#2A4A3F'"
                     }
                   }
                 }
@@ -197,7 +197,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1D2B26'"
+                      "Value": "'#E9F0EC'"
                     }
                   }
                 }
@@ -208,7 +208,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1D2B26'"
+                      "Value": "'#E9F0EC'"
                     }
                   }
                 }
@@ -219,7 +219,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FAF5E8'"
+                      "Value": "'#162C25'"
                     }
                   }
                 }
@@ -230,7 +230,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FAF5E8'"
+                      "Value": "'#162C25'"
                     }
                   }
                 }
@@ -245,7 +245,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "9D"
                 }
               }
             },
@@ -254,7 +254,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5A6B64'"
+                      "Value": "'#A7BCB2'"
                     }
                   }
                 }
@@ -265,7 +265,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FAF5E8'"
+                      "Value": "'#162C25'"
                     }
                   }
                 }
@@ -366,7 +366,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "165D"
+                  "Value": "195D"
                 }
               }
             }
@@ -380,7 +380,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "65D"
+                  "Value": "75D"
                 }
               }
             }
@@ -394,7 +394,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "75D"
+                  "Value": "80D"
                 }
               }
             }
@@ -408,7 +408,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "75D"
+                  "Value": "85D"
                 }
               }
             }
@@ -456,7 +456,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1D2B26'"
+                      "Value": "'#E9F0EC'"
                     }
                   }
                 }
@@ -485,7 +485,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#162C25'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
                 }
               }
             }
@@ -498,7 +516,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#162C25'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
@@ -512,6 +548,40 @@
               "expr": {
                 "Literal": {
                   "Value": "'Table of campaigns with sessions, purchases, revenue and conversion rate. Sessions without a campaign name are left out'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "14D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "14D"
                 }
               }
             }

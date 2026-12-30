@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "acq_headline",
   "position": {
-    "x": 228,
-    "y": 36,
-    "z": 8000,
+    "x": 24,
+    "y": 88,
+    "z": 7000,
     "height": 56,
-    "width": 1032,
-    "tabOrder": 8000
+    "width": 1232,
+    "tabOrder": 7000
   },
   "visual": {
     "visualType": "textbox",
@@ -57,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1D2B26'"
+                      "Value": "'#E9F0EC'"
                     }
                   }
                 }

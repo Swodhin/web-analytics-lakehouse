@@ -14,7 +14,31 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#FAF5E8'"
+                    "Value": "'#0E1F1A'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#0E1F1A'"
                   }
                 }
               }

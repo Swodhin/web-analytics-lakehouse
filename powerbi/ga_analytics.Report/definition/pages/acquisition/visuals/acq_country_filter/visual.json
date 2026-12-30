@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "acq_country_filter",
   "position": {
-    "x": 10,
-    "y": 564,
-    "z": 5000,
-    "height": 66,
-    "width": 184,
-    "tabOrder": 5000
+    "x": 976,
+    "y": 6,
+    "z": 4000,
+    "height": 60,
+    "width": 134,
+    "tabOrder": 4000
   },
   "visual": {
     "visualType": "slicer",
@@ -57,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#C9DCD3'"
+                      "Value": "'#A7BCB2'"
                     }
                   }
                 }
@@ -66,7 +66,7 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8D"
                 }
               }
             }
@@ -81,7 +81,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1D2B26'"
+                      "Value": "'#E9F0EC'"
                     }
                   }
                 }
@@ -92,9 +92,16 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FAF5E8'"
+                      "Value": "'#1F3D33'"
                     }
                   }
+                }
+              }
+            },
+            "textSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
                 }
               }
             }

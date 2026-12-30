@@ -89,7 +89,7 @@ HEADLINE_ONLY_ROWS = (
 LOWER_IS_BETTER = ("bounce_rate",)
 BETTER_COLOR, WORSE_COLOR, SAME_COLOR = "#1F4E8F", "#B8570B", "#5B6673"
 # Bars on the Acquisition page: the highest one, and the rest.
-TOP_BAR_COLOR, BAR_COLOR = "#17694C", "#93BFA9"
+TOP_BAR_COLOR, BAR_COLOR = "#F2B84B", "#4F8A72"
 COMPARISON_COLUMNS = {
     "Previous month": "previous_month",
     "This month": "this_month",
@@ -243,7 +243,7 @@ def acquisition_measures() -> dict[str, tuple[str, list[str]]]:
     }
     for metric in ("sessions_count", "revenue", "conversion_rate"):
         texts[f"Channel color {metric}"] = (
-            f"Bar colour by channel: strong for the highest {metric}, pale for the rest.",
+            f"Bar colour by channel: yellow for the highest {metric}, green for the rest.",
             [
                 f"VAR highest = MAXX(ALLSELECTED({channel}), [{metric}])",
                 f'RETURN IF([{metric}] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',

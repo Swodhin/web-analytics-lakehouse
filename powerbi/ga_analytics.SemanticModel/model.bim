@@ -1504,26 +1504,26 @@
           },
           {
             "name": "Channel color sessions_count",
-            "description": "Bar colour by channel: strong for the highest sessions_count, pale for the rest.",
+            "description": "Bar colour by channel: yellow for the highest sessions_count, green for the rest.",
             "expression": [
               "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [sessions_count])",
-              "RETURN IF([sessions_count] = highest, \"#17694C\", \"#93BFA9\")"
+              "RETURN IF([sessions_count] = highest, \"#F2B84B\", \"#4F8A72\")"
             ]
           },
           {
             "name": "Channel color revenue",
-            "description": "Bar colour by channel: strong for the highest revenue, pale for the rest.",
+            "description": "Bar colour by channel: yellow for the highest revenue, green for the rest.",
             "expression": [
               "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [revenue])",
-              "RETURN IF([revenue] = highest, \"#17694C\", \"#93BFA9\")"
+              "RETURN IF([revenue] = highest, \"#F2B84B\", \"#4F8A72\")"
             ]
           },
           {
             "name": "Channel color conversion_rate",
-            "description": "Bar colour by channel: strong for the highest conversion_rate, pale for the rest.",
+            "description": "Bar colour by channel: yellow for the highest conversion_rate, green for the rest.",
             "expression": [
               "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [conversion_rate])",
-              "RETURN IF([conversion_rate] = highest, \"#17694C\", \"#93BFA9\")"
+              "RETURN IF([conversion_rate] = highest, \"#F2B84B\", \"#4F8A72\")"
             ]
           }
         ]

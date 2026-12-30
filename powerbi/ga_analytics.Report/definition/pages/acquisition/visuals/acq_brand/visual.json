@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "acq_brand",
   "position": {
-    "x": 12,
+    "x": 20,
     "y": 14,
-    "z": 1000,
-    "height": 60,
-    "width": 184,
-    "tabOrder": 1000
+    "z": 0,
+    "height": 44,
+    "width": 190,
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "textbox",
@@ -22,8 +22,8 @@
                     "value": "Merchandise Store",
                     "textStyle": {
                       "fontFamily": "Georgia",
-                      "fontSize": "14pt",
-                      "color": "#FFFFFF"
+                      "fontSize": "13pt",
+                      "color": "#E9F0EC"
                     }
                   }
                 ]

@@ -94,7 +94,7 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 |---|---|---|
 | Overview | One month against the month before it: sessions, users, revenue, conversion rate, average order value and bounce rate, each with its change; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built |
 | Metric check | All seven metrics by channel, to compare with `publish_serving` | Built |
-| Acquisition | Which channels and campaigns bring sessions, purchases and revenue: sessions, revenue and conversion rate by channel, all traffic sources, and the named campaigns | Built, first page in the report's own look |
+| Acquisition | Which channels and campaigns bring sessions, purchases and revenue: sessions, revenue and conversion rate by channel, all traffic sources, and the named campaigns | Built, first page in the dark design |
 | Funnel, Products, Audience | Guide v3, section 10 | Not built yet |
 
 The whole Overview page shows one month: the month picked in the filter, or the
@@ -117,9 +117,10 @@ The numbers come from metrics in the Ossie model. The `month_comparison` table i
 
 The Acquisition page adds up every month when no month is picked, and its header
 says which months are shown. The headline is a text measure, so it follows the
-filters. The dark bar is the highest one in each chart. The three charts list the
+filters. The yellow bar is the highest one in each chart. The three charts list the
 channels in the same order, by sessions. Campaigns named `Unknown` (about 97% of
-sessions) are left out of the campaign table only.
+sessions) are left out of the campaign table only. The page buttons leave out
+Metric check; it is still a tab at the bottom of Desktop.
 
 After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
