@@ -3,9 +3,9 @@
   "name": "headline_metrics",
   "position": {
     "x": 212,
-    "y": 108,
+    "y": 106,
     "z": 8000,
-    "height": 104,
+    "height": 122,
     "width": 1056,
     "tabOrder": 8000
   },
@@ -23,10 +23,10 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "sessions_count"
+                  "Property": "sessions_this_month"
                 }
               },
-              "queryRef": "sessions.sessions_count",
+              "queryRef": "sessions.sessions_this_month",
               "nativeQueryRef": "Sessions",
               "displayName": "Sessions"
             },
@@ -38,10 +38,10 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "users"
+                  "Property": "users_this_month"
                 }
               },
-              "queryRef": "sessions.users",
+              "queryRef": "sessions.users_this_month",
               "nativeQueryRef": "Users",
               "displayName": "Users"
             },
@@ -53,10 +53,10 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "revenue"
+                  "Property": "revenue_this_month"
                 }
               },
-              "queryRef": "sessions.revenue",
+              "queryRef": "sessions.revenue_this_month",
               "nativeQueryRef": "Revenue",
               "displayName": "Revenue"
             },
@@ -68,10 +68,10 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "conversion_rate"
+                  "Property": "conversion_rate_this_month"
                 }
               },
-              "queryRef": "sessions.conversion_rate",
+              "queryRef": "sessions.conversion_rate_this_month",
               "nativeQueryRef": "Conversion rate",
               "displayName": "Conversion rate"
             },
@@ -83,10 +83,10 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "average_order_value"
+                  "Property": "average_order_value_this_month"
                 }
               },
-              "queryRef": "sessions.average_order_value",
+              "queryRef": "sessions.average_order_value_this_month",
               "nativeQueryRef": "Average order value",
               "displayName": "Average order value"
             },
@@ -98,10 +98,10 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "bounce_rate"
+                  "Property": "bounce_rate_this_month"
                 }
               },
-              "queryRef": "sessions.bounce_rate",
+              "queryRef": "sessions.bounce_rate_this_month",
               "nativeQueryRef": "Bounce rate",
               "displayName": "Bounce rate"
             }
@@ -123,7 +123,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "18D"
+                  "Value": "17D"
                 }
               }
             }
@@ -139,7 +139,696 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "9D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "referenceLabel": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "month_comparison"
+                    }
+                  },
+                  "Property": "Sessions vs month before"
+                }
+              }
+            },
+            "backgroundShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingIndividual": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "sessions.sessions_this_month",
+            "id": "change_sessions",
+            "order": 0
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "month_comparison"
+                    }
+                  },
+                  "Property": "Users vs month before"
+                }
+              }
+            },
+            "backgroundShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingIndividual": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "sessions.users_this_month",
+            "id": "change_users",
+            "order": 0
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "month_comparison"
+                    }
+                  },
+                  "Property": "Revenue vs month before"
+                }
+              }
+            },
+            "backgroundShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingIndividual": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "sessions.revenue_this_month",
+            "id": "change_revenue",
+            "order": 0
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "month_comparison"
+                    }
+                  },
+                  "Property": "Conversion rate vs month before"
+                }
+              }
+            },
+            "backgroundShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingIndividual": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "sessions.conversion_rate_this_month",
+            "id": "change_conversion_rate",
+            "order": 0
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "month_comparison"
+                    }
+                  },
+                  "Property": "Average order value vs month before"
+                }
+              }
+            },
+            "backgroundShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingIndividual": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "sessions.average_order_value_this_month",
+            "id": "change_average_order_value",
+            "order": 0
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "month_comparison"
+                    }
+                  },
+                  "Property": "Bounce rate vs month before"
+                }
+              }
+            },
+            "backgroundShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingIndividual": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "sessions.bounce_rate_this_month",
+            "id": "change_bounce_rate",
+            "order": 0
+          }
+        },
+        {
+          "properties": {
+            "backgroundShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "referenceLabelTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.sessions_this_month",
+            "id": "change_sessions"
+          }
+        },
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.users_this_month",
+            "id": "change_users"
+          }
+        },
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.revenue_this_month",
+            "id": "change_revenue"
+          }
+        },
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.conversion_rate_this_month",
+            "id": "change_conversion_rate"
+          }
+        },
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.average_order_value_this_month",
+            "id": "change_average_order_value"
+          }
+        },
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.bounce_rate_this_month",
+            "id": "change_bounce_rate"
+          }
+        }
+      ],
+      "referenceLabelValue": [
+        {
+          "properties": {
+            "valueFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "month_comparison"
+                        }
+                      },
+                      "Property": "Sessions change color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.sessions_this_month",
+            "id": "change_sessions"
+          }
+        },
+        {
+          "properties": {
+            "valueFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "month_comparison"
+                        }
+                      },
+                      "Property": "Users change color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.users_this_month",
+            "id": "change_users"
+          }
+        },
+        {
+          "properties": {
+            "valueFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "month_comparison"
+                        }
+                      },
+                      "Property": "Revenue change color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.revenue_this_month",
+            "id": "change_revenue"
+          }
+        },
+        {
+          "properties": {
+            "valueFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "month_comparison"
+                        }
+                      },
+                      "Property": "Conversion rate change color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.conversion_rate_this_month",
+            "id": "change_conversion_rate"
+          }
+        },
+        {
+          "properties": {
+            "valueFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "month_comparison"
+                        }
+                      },
+                      "Property": "Average order value change color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.average_order_value_this_month",
+            "id": "change_average_order_value"
+          }
+        },
+        {
+          "properties": {
+            "valueFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "month_comparison"
+                        }
+                      },
+                      "Property": "Bounce rate change color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.bounce_rate_this_month",
+            "id": "change_bounce_rate"
+          }
+        }
+      ],
+      "referenceLabelLayout": [
+        {
+          "properties": {
+            "customizePadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "outerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            },
+            "paddingBeforeDivider": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            },
+            "paddingAfterDivider": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "divider": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "layout": [
+        {
+          "properties": {
+            "paddingIndividual": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "4L"
+                }
+              }
+            },
+            "calloutSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "70D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "spacing": [
+        {
+          "properties": {
+            "verticalSpacing": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
@@ -170,7 +859,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Sessions, users, revenue, conversion rate, average order value and bounce rate'"
+                  "Value": "'Sessions, users, revenue, conversion rate, average order value and bounce rate of the month, each with the change from the month before'"
                 }
               }
             }

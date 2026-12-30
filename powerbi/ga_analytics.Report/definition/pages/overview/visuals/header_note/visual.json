@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "header_note",
   "position": {
-    "x": 880,
-    "y": 10,
+    "x": 640,
+    "y": 8,
     "z": 1000,
-    "height": 36,
-    "width": 384,
+    "height": 56,
+    "width": 624,
     "tabOrder": 1000
   },
   "visual": {
@@ -19,14 +19,9 @@
               {
                 "textRuns": [
                   {
-                    "value": "Google Merchandise Store",
-                    "textStyle": {
-                      "fontSize": "11pt",
-                      "color": "#FFFFFF"
-                    }
+                    "value": ""
                   }
-                ],
-                "horizontalTextAlignment": "right"
+                ]
               }
             ]
           }
@@ -40,7 +35,51 @@
             "show": {
               "expr": {
                 "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "month_comparison"
+                    }
+                  },
+                  "Property": "Header text"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'right'"
                 }
               }
             }

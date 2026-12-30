@@ -17,8 +17,9 @@ Why post-processing is needed (the converter's output is a starting point):
      them there, give them a number format and group them in a folder.
   4. Month comparison. A table visual cannot show metrics as rows, so a small
      `month_comparison` table lists the row names, and three measures on it pick
-     and format the matching Ossie metric. They only lay out numbers: every
-     formula stays in the YAML.
+     and format the matching Ossie metric. The page's titles and change lines
+     are text measures there too. They only lay out numbers: every formula
+     stays in the YAML.
 
 The converter must report nothing unexpected: any warning not listed in
 EXPECTED_WARNINGS stops the build, so a converter change cannot quietly
@@ -79,12 +80,20 @@ COMPARISON_ROWS = (
     ("Conversion rate", "conversion_rate", "0.00%", 2),
     ("Bounce rate", "bounce_rate", "0.0%", 1),
 )
+# Metrics shown as headline numbers with the change under them, but not in the table.
+HEADLINE_ONLY_ROWS = (
+    ("Users", "users", "#,0", None),
+    ("Average order value", "average_order_value", "$#,0.00", None),
+)
+# A fall in these metrics is good news. The colours are the first two of the report theme.
+LOWER_IS_BETTER = ("bounce_rate",)
+BETTER_COLOR, WORSE_COLOR, SAME_COLOR = "#1F4E8F", "#B8570B", "#5B6673"
 COMPARISON_COLUMNS = {
     "Previous month": "previous_month",
     "This month": "this_month",
     "Change": "change",
 }
-for _, _prefix, _format, _points in COMPARISON_ROWS:
+for _, _prefix, _format, _points in COMPARISON_ROWS + HEADLINE_ONLY_ROWS:
     MEASURE_FORMATS[f"{_prefix}_this_month"] = _format
     MEASURE_FORMATS[f"{_prefix}_previous_month"] = _format
     MEASURE_FORMATS[f"{_prefix}_change"] = "+0.00%;-0.00%;0.00%" if _points else "+0.0%;-0.0%;0.0%"
@@ -166,16 +175,90 @@ def comparison_value(prefix: str, suffix: str, number_format: str, points: int |
     return f'IF(ISBLANK({metric}), "", {text})'
 
 
+# DAX names of the two months. They follow the month filter in the report.
+MONTH_NAMES = [
+    "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+    'VAR this_month = FORMAT(last_day, "mmmm yyyy")',
+    'VAR month_before = FORMAT(EOMONTH(last_day, -1), "mmmm yyyy")',
+]
+
+
+def headline_change(prefix: str, points: int | None) -> list[str]:
+    """DAX text under a headline number, such as "▲ 5.0% vs February". Empty without a month before."""
+    change = f"[{prefix}_change]"
+    if points is None:
+        size = f'FORMAT(ABS({change}), "0.0%")'
+    else:
+        size = f'FORMAT(ABS({change}) * 100, "0.{"0" * points}") & " pts"'
+    if prefix in LOWER_IS_BETTER:
+        ending = f'SWITCH(TRUE(), {change} < 0, " (better)", {change} > 0, " (worse)", "")'
+    else:
+        ending = '" vs " & FORMAT(EOMONTH(last_day, -1), "mmmm")'
+    return [
+        MONTH_NAMES[0],
+        f'VAR arrow = SWITCH(TRUE(), {change} > 0, "▲ ", {change} < 0, "▼ ", "")',
+        f'RETURN IF(ISBLANK({change}), "", arrow & {size} & {ending})',
+    ]
+
+
+def headline_color(prefix: str) -> list[str]:
+    """DAX colour of the text under a headline number: one colour for better, one for worse."""
+    change = f"[{prefix}_change]"
+    up, down = (WORSE_COLOR, BETTER_COLOR) if prefix in LOWER_IS_BETTER else (BETTER_COLOR, WORSE_COLOR)
+    return [f'SWITCH(TRUE(), {change} > 0, "{up}", {change} < 0, "{down}", "{SAME_COLOR}")']
+
+
+def text_measures() -> dict[str, tuple[str, list[str]]]:
+    """Name -> (description, DAX) of the texts that name the two months on the page."""
+    both = (
+        "this_month & IF(ISBLANK([sessions_previous_month]), "
+        '" (no data for " & month_before & ")", " vs " & month_before)'
+    )
+    texts = {
+        "Comparison title": (
+            "Title of the month comparison table: the two months, or the one missing.",
+            [*MONTH_NAMES, f'RETURN "Month comparison: " & {both}'],
+        ),
+        "Header text": (
+            "Right side of the page header: the shop and the two months.",
+            [*MONTH_NAMES, f'RETURN "Google Merchandise Store  ·  " & {both}'],
+        ),
+    }
+    for word in ("sessions", "revenue"):
+        texts[f"Daily {word} title"] = (
+            f"Title of the daily {word} chart. Says which line is which month.",
+            [
+                *MONTH_NAMES,
+                f'RETURN "Daily {word}: " & this_month & " (solid)" & '
+                'IF(ISBLANK([sessions_previous_month]), "", " and " & month_before & " (dashed)")',
+            ],
+        )
+    for name, prefix, _, points in COMPARISON_ROWS + HEADLINE_ONLY_ROWS:
+        texts[f"{name} vs month before"] = (
+            f"Text under the {name} headline number.",
+            headline_change(prefix, points),
+        )
+        texts[f"{name} change color"] = (
+            f"Colour of the text under the {name} headline number: better or worse.",
+            headline_color(prefix),
+        )
+    return texts
+
+
 def comparison_table() -> dict:
     """The `month_comparison` table: one row per metric, and the measures that fill its columns."""
-    rows = ", ".join(f'{{"{name}", {i}}}' for i, (name, *_) in enumerate(COMPARISON_ROWS, start=1))
+    names = ["Month", *(name for name, *_ in COMPARISON_ROWS)]
+    rows = ", ".join(f'{{"{name}", {i}}}' for i, name in enumerate(names))
+    month_row = {"previous_month": "month_before", "this_month": "this_month", "change": '""'}
     measures = [
         {
             "name": column,
             "description": f"Text for the {column} column of the month comparison table.",
             "expression": [
-                "SWITCH(",
+                *MONTH_NAMES,
+                "RETURN SWITCH(",
                 f"    SELECTEDVALUE({COMPARISON_TABLE}[Metric]),",
+                f'    "Month", {month_row[suffix]},',
                 *[
                     f'    "{name}", {comparison_value(prefix, suffix, fmt, points)},'
                     for name, prefix, fmt, points in COMPARISON_ROWS
@@ -186,19 +269,10 @@ def comparison_table() -> dict:
         }
         for column, suffix in COMPARISON_COLUMNS.items()
     ]
-    measures.append(
-        {
-            "name": "Comparison title",
-            "description": "Title of the month comparison table: the two months, or the one missing.",
-            "expression": [
-                "VAR last_day = MAX(dates[date_day])",
-                'VAR this_month = FORMAT(last_day, "mmmm yyyy")',
-                'VAR month_before = FORMAT(EOMONTH(last_day, -1), "mmmm yyyy")',
-                'RETURN "Month comparison: " & this_month & IF(ISBLANK([sessions_previous_month]), '
-                '" (no data for " & month_before & ")", " vs " & month_before)',
-            ],
-        }
-    )
+    measures += [
+        {"name": name, "description": description, "expression": dax}
+        for name, (description, dax) in text_measures().items()
+    ]
     return {
         "name": COMPARISON_TABLE,
         "description": "Row names of the month comparison table. Layout only: no data, no formulas.",

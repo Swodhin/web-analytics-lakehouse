@@ -3,9 +3,9 @@
   "name": "revenue_per_day",
   "position": {
     "x": 744,
-    "y": 220,
+    "y": 234,
     "z": 10000,
-    "height": 238,
+    "height": 206,
     "width": 520,
     "tabOrder": 10000
   },
@@ -23,12 +23,12 @@
                       "Entity": "dates"
                     }
                   },
-                  "Property": "date_day"
+                  "Property": "day_of_month"
                 }
               },
-              "queryRef": "dates.date_day",
-              "nativeQueryRef": "Date",
-              "displayName": "Date",
+              "queryRef": "dates.day_of_month",
+              "nativeQueryRef": "Day of the month",
+              "displayName": "Day of the month",
               "active": true
             }
           ]
@@ -43,12 +43,27 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "revenue"
+                  "Property": "revenue_this_month"
                 }
               },
-              "queryRef": "sessions.revenue",
-              "nativeQueryRef": "Revenue",
-              "displayName": "Revenue"
+              "queryRef": "sessions.revenue_this_month",
+              "nativeQueryRef": "This month",
+              "displayName": "This month"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sessions"
+                    }
+                  },
+                  "Property": "revenue_previous_month"
+                }
+              },
+              "queryRef": "sessions.revenue_previous_month",
+              "nativeQueryRef": "Month before",
+              "displayName": "Month before"
             }
           ]
         }
@@ -63,7 +78,7 @@
                     "Entity": "dates"
                   }
                 },
-                "Property": "date_day"
+                "Property": "day_of_month"
               }
             },
             "direction": "Ascending"
@@ -82,6 +97,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Scalar'"
+                }
+              }
             }
           }
         }
@@ -96,6 +118,101 @@
                 }
               }
             }
+          }
+        }
+      ],
+      "legend": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1F4E8F'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.revenue_this_month"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8A94A3'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.revenue_previous_month"
+          }
+        }
+      ],
+      "lineStyles": [
+        {
+          "properties": {
+            "lineStyle": {
+              "expr": {
+                "Literal": {
+                  "Value": "'solid'"
+                }
+              }
+            },
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.revenue_this_month"
+          }
+        },
+        {
+          "properties": {
+            "lineStyle": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            },
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "sessions.revenue_previous_month"
           }
         }
       ]
@@ -113,8 +230,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Revenue per day'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "month_comparison"
+                    }
+                  },
+                  "Property": "Daily revenue title"
                 }
               }
             }
@@ -127,7 +249,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Line chart of revenue for each day'"
+                  "Value": "'Line chart of revenue for each day of the month, with the month before as a dashed line'"
                 }
               }
             }

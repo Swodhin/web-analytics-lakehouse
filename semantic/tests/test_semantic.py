@@ -61,10 +61,17 @@ def measures(bim: dict) -> dict:
     return {m["name"]: m for m in tables(bim)["sessions"]["measures"]}
 
 
+COMPARED = (
+    "sessions",
+    "users",
+    "purchases",
+    "revenue",
+    "average_order_value",
+    "conversion_rate",
+    "bounce_rate",
+)
 COMPARISON_METRICS = {
-    f"{metric}_{suffix}"
-    for metric in ("sessions", "purchases", "revenue", "conversion_rate", "bounce_rate")
-    for suffix in ("this_month", "previous_month", "change")
+    f"{metric}_{suffix}" for metric in COMPARED for suffix in ("this_month", "previous_month", "change")
 }
 
 
@@ -164,11 +171,10 @@ def test_month_comparison_sql_works_across_new_year():
     """January 2017 against December 2016: two visits in each month."""
     values = metric_values()
     columns = ("previous_month", "this_month", "change")
-    assert {
-        metric: tuple(values[f"{metric}_{c}"] for c in columns)
-        for metric in ("sessions", "purchases", "revenue", "conversion_rate", "bounce_rate")
-    } == {
+    assert {metric: tuple(values[f"{metric}_{c}"] for c in columns) for metric in COMPARED} == {
         "sessions": (2, 2, 0),
+        "users": (1, 2, 1),
+        "average_order_value": (15, 15, 0),
         "purchases": (2, 1, -0.5),
         "revenue": (30, 15, -0.5),
         "conversion_rate": (0.5, 0.5, 0),
@@ -178,7 +184,7 @@ def test_month_comparison_sql_works_across_new_year():
 
 def test_month_comparison_is_blank_without_the_month_before():
     values = metric_values("session_date < DATE '2017-01-01'")
-    for metric in ("sessions", "purchases", "revenue", "conversion_rate", "bounce_rate"):
+    for metric in COMPARED:
         assert values[f"{metric}_this_month"] is not None, metric
         assert values[f"{metric}_previous_month"] is None, metric
         assert values[f"{metric}_change"] is None, metric
@@ -187,8 +193,12 @@ def test_month_comparison_is_blank_without_the_month_before():
 def test_comparison_table_only_uses_ossie_metrics(bim):
     """The table's measures pick and format metrics. They must not calculate anything new."""
     text = str(tables(bim)[build.COMPARISON_TABLE]["measures"])
-    for metric in COMPARISON_METRICS:
-        assert f"[{metric}]" in text, metric
+    for metric in COMPARED:
+        assert f"[{metric}_change]" in text, metric
+    for _, metric, *_ in build.COMPARISON_ROWS:
+        assert f"[{metric}_this_month]" in text, metric
+        assert f"[{metric}_previous_month]" in text, metric
+    text = text.replace("CALCULATE(MAX(dates[date_day])", "")  # finds the month, not a metric
     for function in ("CALCULATE", "SUM(", "COUNT", "DIVIDE"):
         assert function not in text, function
 
@@ -248,6 +258,8 @@ def test_report_only_uses_fields_in_the_model(bim):
     visuals = list((ROOT / "powerbi/ga_analytics.Report/definition/pages").glob("*/visuals/*/visual.json"))
     assert visuals
     for path in visuals:
-        # Only the fields put on the visual; filters may refer to tables by a short alias.
-        query = json.loads(path.read_text(encoding="utf-8"))["visual"].get("query", {})
-        assert set(fields_used(query)) <= known, path.parent.name
+        # Fields put on the visual, and measures used for titles, change lines and colours.
+        # Not filters: they may refer to tables by a short alias.
+        visual = json.loads(path.read_text(encoding="utf-8"))["visual"]
+        parts = [visual.get(part, {}) for part in ("query", "objects", "visualContainerObjects")]
+        assert set(fields_used(parts)) <= known, path.parent.name

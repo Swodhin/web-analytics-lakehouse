@@ -183,6 +183,15 @@ datasets:
           is_time: true
         ai_context:
           synonyms: ["date", "day"]
+      - name: day_of_month
+        description: Day of the month, 1 to 31. Use it to put two months on the same axis.
+        expression:
+          sql: day_of_month
+        datatype: Integer
+        dimension:
+          is_time: true
+        extended_metadata:
+          default_aggregation: none
       - name: day_of_week
         description: Day of the week as a number. 1 is Monday and 7 is Sunday.
         expression:
@@ -745,6 +754,10 @@ metrics:
 # Month comparison: this month, the month before it, and the change.
 #   DAX  "this month" is the last month in the report's month filter. With no
 #        month picked it is the latest month loaded.
+#        A filter on day_of_month is kept, so a chart by day of the month can
+#        draw both months on top of each other.
+#        The month is picked with year_month, not date_day: a filter on the key of
+#        a date table makes Power BI drop the day_of_month filter as well.
 #   sql  always compares the latest month loaded with the month before it.
 #        Do not add a date filter to it: that would remove the month before.
 #        year * 12 + month numbers the months, so the month before is - 1.
@@ -765,8 +778,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([sessions_count], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([sessions_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: sessions_previous_month
     description: >
@@ -781,8 +795,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([sessions_count], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([sessions_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: sessions_change
     description: >
@@ -804,6 +819,60 @@ metrics:
             VAR previous_value = [sessions_previous_month]
             RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
 
+  - name: users_this_month
+    description: >
+      Users in the latest month.
+    ai_context:
+      synonyms: ["users this month", "users latest month"]
+    expression:
+      sql: >-
+        NULLIF(COUNT(DISTINCT CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        THEN sessions.visitor_key END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([users], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: users_previous_month
+    description: >
+      Users in the month before the latest month.
+    ai_context:
+      synonyms: ["users last month", "users previous month"]
+    expression:
+      sql: >-
+        NULLIF(COUNT(DISTINCT CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        THEN sessions.visitor_key END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([users], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: users_change
+    description: >
+      Change in users from the month before, as a fraction: 0.05 is +5%.
+    ai_context:
+      synonyms: ["users month over month", "users MoM", "users growth"]
+    expression:
+      sql: >-
+        1.0 * NULLIF(COUNT(DISTINCT CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        THEN sessions.visitor_key END), 0)
+        / NULLIF(NULLIF(COUNT(DISTINCT CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        THEN sessions.visitor_key END), 0), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [users_this_month]
+            VAR previous_value = [users_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
+
   - name: purchases_this_month
     description: >
       Purchases in the latest month.
@@ -816,8 +885,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([purchases], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([purchases], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: purchases_previous_month
     description: >
@@ -831,8 +901,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([purchases], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([purchases], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: purchases_change
     description: >
@@ -864,8 +935,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([revenue], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: revenue_previous_month
     description: >
@@ -879,8 +951,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([revenue], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: revenue_change
     description: >
@@ -900,6 +973,64 @@ metrics:
             VAR previous_value = [revenue_previous_month]
             RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
 
+  - name: average_order_value_this_month
+    description: >
+      Average order value in USD in the latest month.
+    ai_context:
+      synonyms: ["average order value in USD this month", "average order value in USD latest month"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) THEN sessions.revenue_usd END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) THEN sessions.transactions END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([average_order_value], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: average_order_value_previous_month
+    description: >
+      Average order value in USD in the month before the latest month.
+    ai_context:
+      synonyms: ["average order value in USD last month", "average order value in USD previous month"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1 THEN sessions.revenue_usd END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1 THEN sessions.transactions END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([average_order_value], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: average_order_value_change
+    description: >
+      Change in average order value in USD from the month before, as a fraction: 0.05 is +5%.
+    ai_context:
+      synonyms: ["average order value in USD month over month", "average order value in USD MoM", "average order value in USD growth"]
+    expression:
+      sql: >-
+        1.0 * (1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) THEN sessions.revenue_usd END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) THEN sessions.transactions END), 0))
+        / NULLIF((1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1 THEN sessions.revenue_usd END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1 THEN sessions.transactions END), 0)), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [average_order_value_this_month]
+            VAR previous_value = [average_order_value_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
+
   - name: conversion_rate_this_month
     description: >
       Conversion rate in the latest month.
@@ -913,8 +1044,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([conversion_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([conversion_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: conversion_rate_previous_month
     description: >
@@ -929,8 +1061,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([conversion_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([conversion_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: conversion_rate_change
     description: >
@@ -965,8 +1098,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([bounce_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([bounce_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: bounce_rate_previous_month
     description: >
@@ -981,8 +1115,9 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: |-
-            VAR last_day = MAX(dates[date_day])
-            RETURN CALCULATE([bounce_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([bounce_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
 
   - name: bounce_rate_change
     description: >

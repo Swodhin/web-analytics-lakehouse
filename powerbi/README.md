@@ -92,17 +92,27 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 
 | Page | Contents | Status |
 |---|---|---|
-| Overview | Sessions, users, revenue, conversion rate, average order value and bounce rate; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built |
+| Overview | One month against the month before it: sessions, users, revenue, conversion rate, average order value and bounce rate, each with its change; sessions and revenue per day; month comparison table; filters for month, device, country and channel | Built |
 | Metric check | All seven metrics by channel, to compare with `publish_serving` | Built |
 | Acquisition, Funnel, Products, Audience | Guide v3, section 10 | Not built yet |
 
-The month comparison table shows the month picked in the filter and the month
-before it, or the two latest months when no month is picked. Counts and money
-change in percent, rates in points (pts). *Previous month* and *Change* are empty
-when the month before is not loaded. *Purchases* is Google's count of
-transactions, the same count average order value divides by. The metrics are in
-the Ossie model; the `month_comparison` table in `model.bim` only holds the row
-names and the text formats, and is written by `semantic/build_powerbi.py`.
+The whole Overview page shows one month: the month picked in the filter, or the
+latest month when none is picked. The header, the chart titles and the table name
+that month and the month before it.
+
+- **Change** (▲ or ▼): counts and money change in percent, rates in points (pts).
+  Blue is better and orange is worse. For bounce rate a fall is better.
+- **No month before:** when the month before is not loaded, as for December 2016,
+  the header says so and every change is empty.
+- **Daily charts:** the solid line is the month shown, the dashed line the month
+  before. With February picked, the dashed line stops at day 28, because the month
+  filter also limits the days on the axis. The totals still cover all of January.
+- **Purchases** is Google's count of transactions, the same count average order
+  value divides by.
+
+The numbers come from metrics in the Ossie model. The `month_comparison` table in
+`model.bim` only holds row names, texts and colours, and is written by
+`semantic/build_powerbi.py`.
 
 After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
@@ -110,7 +120,7 @@ Colours, card borders and the page background come from one theme file,
 `ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json`,
 so every page looks the same.
 
-![Overview page, December 2016](../docs/screenshots/overview.jpg)
+![Overview page, March 2017 against February 2017](../docs/screenshots/overview.jpg)
 
 If the Postgres server or database is different on your machine, change it in
 Desktop under *Transform data > Edit parameters* (`PostgresServer`,

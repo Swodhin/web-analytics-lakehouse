@@ -295,8 +295,9 @@
           {
             "name": "sessions_this_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([sessions_count], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([sessions_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Sessions in the latest month.\n",
             "annotations": [
@@ -311,8 +312,9 @@
           {
             "name": "sessions_previous_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([sessions_count], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([sessions_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Sessions in the month before the latest month.\n",
             "annotations": [
@@ -342,10 +344,62 @@
             "formatString": "+0.0%;-0.0%;0.0%"
           },
           {
+            "name": "users_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([users], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Users in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"users this month\", \"users latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "users_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([users], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Users in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"users last month\", \"users previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "users_change",
+            "expression": [
+              "VAR this_value = [users_this_month]",
+              "VAR previous_value = [users_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in users from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"users month over month\", \"users MoM\", \"users growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
             "name": "purchases_this_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([purchases], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([purchases], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Purchases in the latest month.\n",
             "annotations": [
@@ -360,8 +414,9 @@
           {
             "name": "purchases_previous_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([purchases], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([purchases], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Purchases in the month before the latest month.\n",
             "annotations": [
@@ -393,8 +448,9 @@
           {
             "name": "revenue_this_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([revenue], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Revenue in USD in the latest month.\n",
             "annotations": [
@@ -409,8 +465,9 @@
           {
             "name": "revenue_previous_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([revenue], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Revenue in USD in the month before the latest month.\n",
             "annotations": [
@@ -440,10 +497,62 @@
             "formatString": "+0.0%;-0.0%;0.0%"
           },
           {
+            "name": "average_order_value_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([average_order_value], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Average order value in USD in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"average order value in USD this month\", \"average order value in USD latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0.00"
+          },
+          {
+            "name": "average_order_value_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([average_order_value], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Average order value in USD in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"average order value in USD last month\", \"average order value in USD previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0.00"
+          },
+          {
+            "name": "average_order_value_change",
+            "expression": [
+              "VAR this_value = [average_order_value_this_month]",
+              "VAR previous_value = [average_order_value_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in average order value in USD from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"average order value in USD month over month\", \"average order value in USD MoM\", \"average order value in USD growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
             "name": "conversion_rate_this_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([conversion_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([conversion_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Conversion rate in the latest month.\n",
             "annotations": [
@@ -458,8 +567,9 @@
           {
             "name": "conversion_rate_previous_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([conversion_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([conversion_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Conversion rate in the month before the latest month.\n",
             "annotations": [
@@ -491,8 +601,9 @@
           {
             "name": "bounce_rate_this_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([bounce_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -1), dates[date_day] <= EOMONTH(last_day, 0))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([bounce_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Bounce rate in the latest month.\n",
             "annotations": [
@@ -507,8 +618,9 @@
           {
             "name": "bounce_rate_previous_month",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
-              "RETURN CALCULATE([bounce_rate], REMOVEFILTERS(dates), dates[date_day] > EOMONTH(last_day, -2), dates[date_day] <= EOMONTH(last_day, -1))"
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([bounce_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
             ],
             "description": "Bounce rate in the month before the latest month.\n",
             "annotations": [
@@ -555,6 +667,13 @@
               }
             ],
             "isKey": true
+          },
+          {
+            "name": "day_of_month",
+            "sourceColumn": "day_of_month",
+            "dataType": "int64",
+            "description": "Day of the month, 1 to 31. Use it to put two months on the same axis.",
+            "summarizeBy": "none"
           },
           {
             "name": "day_of_week",
@@ -1151,7 +1270,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "#table(type table [Metric = text, Position = Int64.Type], {{\"Sessions\", 1}, {\"Purchases\", 2}, {\"Revenue\", 3}, {\"Conversion rate\", 4}, {\"Bounce rate\", 5}})"
+              "expression": "#table(type table [Metric = text, Position = Int64.Type], {{\"Month\", 0}, {\"Sessions\", 1}, {\"Purchases\", 2}, {\"Revenue\", 3}, {\"Conversion rate\", 4}, {\"Bounce rate\", 5}})"
             }
           }
         ],
@@ -1160,8 +1279,12 @@
             "name": "Previous month",
             "description": "Text for the Previous month column of the month comparison table.",
             "expression": [
-              "SWITCH(",
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN SWITCH(",
               "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Month\", month_before,",
               "    \"Sessions\", IF(ISBLANK([sessions_previous_month]), \"\", FORMAT([sessions_previous_month], \"#,0\")),",
               "    \"Purchases\", IF(ISBLANK([purchases_previous_month]), \"\", FORMAT([purchases_previous_month], \"#,0\")),",
               "    \"Revenue\", IF(ISBLANK([revenue_previous_month]), \"\", FORMAT([revenue_previous_month], \"$#,0\")),",
@@ -1175,8 +1298,12 @@
             "name": "This month",
             "description": "Text for the This month column of the month comparison table.",
             "expression": [
-              "SWITCH(",
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN SWITCH(",
               "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Month\", this_month,",
               "    \"Sessions\", IF(ISBLANK([sessions_this_month]), \"\", FORMAT([sessions_this_month], \"#,0\")),",
               "    \"Purchases\", IF(ISBLANK([purchases_this_month]), \"\", FORMAT([purchases_this_month], \"#,0\")),",
               "    \"Revenue\", IF(ISBLANK([revenue_this_month]), \"\", FORMAT([revenue_this_month], \"$#,0\")),",
@@ -1190,8 +1317,12 @@
             "name": "Change",
             "description": "Text for the Change column of the month comparison table.",
             "expression": [
-              "SWITCH(",
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN SWITCH(",
               "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Month\", \"\",",
               "    \"Sessions\", IF(ISBLANK([sessions_change]), \"\", FORMAT([sessions_change], \"+0.0%;-0.0%;0.0%\")),",
               "    \"Purchases\", IF(ISBLANK([purchases_change]), \"\", FORMAT([purchases_change], \"+0.0%;-0.0%;0.0%\")),",
               "    \"Revenue\", IF(ISBLANK([revenue_change]), \"\", FORMAT([revenue_change], \"+0.0%;-0.0%;0.0%\")),",
@@ -1205,10 +1336,152 @@
             "name": "Comparison title",
             "description": "Title of the month comparison table: the two months, or the one missing.",
             "expression": [
-              "VAR last_day = MAX(dates[date_day])",
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
               "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
               "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
               "RETURN \"Month comparison: \" & this_month & IF(ISBLANK([sessions_previous_month]), \" (no data for \" & month_before & \")\", \" vs \" & month_before)"
+            ]
+          },
+          {
+            "name": "Header text",
+            "description": "Right side of the page header: the shop and the two months.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN \"Google Merchandise Store  ·  \" & this_month & IF(ISBLANK([sessions_previous_month]), \" (no data for \" & month_before & \")\", \" vs \" & month_before)"
+            ]
+          },
+          {
+            "name": "Daily sessions title",
+            "description": "Title of the daily sessions chart. Says which line is which month.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN \"Daily sessions: \" & this_month & \" (solid)\" & IF(ISBLANK([sessions_previous_month]), \"\", \" and \" & month_before & \" (dashed)\")"
+            ]
+          },
+          {
+            "name": "Daily revenue title",
+            "description": "Title of the daily revenue chart. Says which line is which month.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN \"Daily revenue: \" & this_month & \" (solid)\" & IF(ISBLANK([sessions_previous_month]), \"\", \" and \" & month_before & \" (dashed)\")"
+            ]
+          },
+          {
+            "name": "Sessions vs month before",
+            "description": "Text under the Sessions headline number.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR arrow = SWITCH(TRUE(), [sessions_change] > 0, \"▲ \", [sessions_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([sessions_change]), \"\", arrow & FORMAT(ABS([sessions_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+            ]
+          },
+          {
+            "name": "Sessions change color",
+            "description": "Colour of the text under the Sessions headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [sessions_change] > 0, \"#1F4E8F\", [sessions_change] < 0, \"#B8570B\", \"#5B6673\")"
+            ]
+          },
+          {
+            "name": "Purchases vs month before",
+            "description": "Text under the Purchases headline number.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR arrow = SWITCH(TRUE(), [purchases_change] > 0, \"▲ \", [purchases_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([purchases_change]), \"\", arrow & FORMAT(ABS([purchases_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+            ]
+          },
+          {
+            "name": "Purchases change color",
+            "description": "Colour of the text under the Purchases headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [purchases_change] > 0, \"#1F4E8F\", [purchases_change] < 0, \"#B8570B\", \"#5B6673\")"
+            ]
+          },
+          {
+            "name": "Revenue vs month before",
+            "description": "Text under the Revenue headline number.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR arrow = SWITCH(TRUE(), [revenue_change] > 0, \"▲ \", [revenue_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([revenue_change]), \"\", arrow & FORMAT(ABS([revenue_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+            ]
+          },
+          {
+            "name": "Revenue change color",
+            "description": "Colour of the text under the Revenue headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [revenue_change] > 0, \"#1F4E8F\", [revenue_change] < 0, \"#B8570B\", \"#5B6673\")"
+            ]
+          },
+          {
+            "name": "Conversion rate vs month before",
+            "description": "Text under the Conversion rate headline number.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR arrow = SWITCH(TRUE(), [conversion_rate_change] > 0, \"▲ \", [conversion_rate_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([conversion_rate_change]), \"\", arrow & FORMAT(ABS([conversion_rate_change]) * 100, \"0.00\") & \" pts\" & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+            ]
+          },
+          {
+            "name": "Conversion rate change color",
+            "description": "Colour of the text under the Conversion rate headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [conversion_rate_change] > 0, \"#1F4E8F\", [conversion_rate_change] < 0, \"#B8570B\", \"#5B6673\")"
+            ]
+          },
+          {
+            "name": "Bounce rate vs month before",
+            "description": "Text under the Bounce rate headline number.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR arrow = SWITCH(TRUE(), [bounce_rate_change] > 0, \"▲ \", [bounce_rate_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([bounce_rate_change]), \"\", arrow & FORMAT(ABS([bounce_rate_change]) * 100, \"0.0\") & \" pts\" & SWITCH(TRUE(), [bounce_rate_change] < 0, \" (better)\", [bounce_rate_change] > 0, \" (worse)\", \"\"))"
+            ]
+          },
+          {
+            "name": "Bounce rate change color",
+            "description": "Colour of the text under the Bounce rate headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [bounce_rate_change] > 0, \"#B8570B\", [bounce_rate_change] < 0, \"#1F4E8F\", \"#5B6673\")"
+            ]
+          },
+          {
+            "name": "Users vs month before",
+            "description": "Text under the Users headline number.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR arrow = SWITCH(TRUE(), [users_change] > 0, \"▲ \", [users_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([users_change]), \"\", arrow & FORMAT(ABS([users_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+            ]
+          },
+          {
+            "name": "Users change color",
+            "description": "Colour of the text under the Users headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [users_change] > 0, \"#1F4E8F\", [users_change] < 0, \"#B8570B\", \"#5B6673\")"
+            ]
+          },
+          {
+            "name": "Average order value vs month before",
+            "description": "Text under the Average order value headline number.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR arrow = SWITCH(TRUE(), [average_order_value_change] > 0, \"▲ \", [average_order_value_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([average_order_value_change]), \"\", arrow & FORMAT(ABS([average_order_value_change]), \"0.0%\") & \" vs \" & FORMAT(EOMONTH(last_day, -1), \"mmmm\"))"
+            ]
+          },
+          {
+            "name": "Average order value change color",
+            "description": "Colour of the text under the Average order value headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [average_order_value_change] > 0, \"#1F4E8F\", [average_order_value_change] < 0, \"#B8570B\", \"#5B6673\")"
             ]
           }
         ]

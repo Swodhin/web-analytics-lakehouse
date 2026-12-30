@@ -27,8 +27,8 @@
                 }
               },
               "queryRef": "dates.year_month",
-              "nativeQueryRef": "Month",
-              "displayName": "Month",
+              "nativeQueryRef": "Month (All = latest)",
+              "displayName": "Month (All = latest)",
               "active": true
             }
           ]
@@ -70,7 +70,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Pick a month to show'"
+                  "Value": "'Pick a month to show. With no month picked, the page shows the latest one'"
                 }
               }
             }
