@@ -490,6 +490,18 @@ def post_process(bim: dict, sources: dict[str, str]) -> dict:
             column["isKey"] = True
             column["dataType"] = "dateTime"
             column["formatString"] = "yyyy-mm-dd"
+    # The month filter shows "Dec 2016". Text sorts by letter, so year_month keeps the months in date order.
+    dates["columns"].append(
+        {
+            "type": "calculated",
+            "name": "month_label",
+            "description": "Month and year for the month filter, such as Dec 2016. Sorted by year_month.",
+            "dataType": "string",
+            "expression": 'FORMAT(dates[date_day], "mmm yyyy", "en-US")',
+            "sortByColumn": "year_month",
+            "summarizeBy": "none",
+        }
+    )
 
     # 3. Measures: format and folder.
     for table in model["tables"]:

@@ -121,6 +121,11 @@ def test_placeholder_fabric_source_is_gone(bim):
     assert "onelake" not in build.render(bim).lower()
 
 
+def test_month_label_is_in_date_order(bim):
+    (label,) = [c for c in tables(bim)["dates"]["columns"] if c["name"] == "month_label"]
+    assert label["sortByColumn"] == "year_month"
+
+
 def test_dates_is_the_date_table(bim):
     dates = tables(bim)["dates"]
     assert dates["dataCategory"] == "Time"

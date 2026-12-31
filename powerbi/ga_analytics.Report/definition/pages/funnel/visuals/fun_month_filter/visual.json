@@ -23,10 +23,10 @@
                       "Entity": "dates"
                     }
                   },
-                  "Property": "year_month"
+                  "Property": "month_label"
                 }
               },
-              "queryRef": "dates.year_month",
+              "queryRef": "dates.month_label",
               "nativeQueryRef": "Month (All = every month)",
               "displayName": "Month (All = every month)",
               "active": true

@@ -952,6 +952,15 @@
             "sourceColumn": "is_weekend",
             "dataType": "boolean",
             "description": "True on Saturday and Sunday."
+          },
+          {
+            "type": "calculated",
+            "name": "month_label",
+            "description": "Month and year for the month filter, such as Dec 2016. Sorted by year_month.",
+            "dataType": "string",
+            "expression": "FORMAT(dates[date_day], \"mmm yyyy\", \"en-US\")",
+            "sortByColumn": "year_month",
+            "summarizeBy": "none"
           }
         ],
         "description": "One row per calendar day in gold. The date table for Power BI.",
