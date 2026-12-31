@@ -155,6 +155,9 @@ comes from sessions; use it to compare products, not as the total of the shop.
 
 After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
+The orange line on top of each card, chart and table is an orange box behind it, named
+after it with `_line` at the end. When a box is moved or resized, its line must move too.
+
 Every colour comes from one theme file,
 `ga_analytics.Report/StaticResources/RegisteredResources/web_analytics_theme.json`.
 The colours are the ycotek colours. Red and green are only used for a bad or good change,
@@ -164,7 +167,7 @@ the `dataColors` list:
 | Place | Used for |
 |---|---|
 | 1 | Bars, key values, this month |
-| 2 | Highlight: highest bar, Purchase bar on Funnel |
+| 2 | Highlight: highest bar, Purchase bar on Funnel, open page, lines on top of the boxes |
 | 3 | Quiet text |
 | 4 | Page background and filter boxes |
 | 5 | Card outlines and table lines |
