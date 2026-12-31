@@ -214,7 +214,12 @@ equal the SQL results.
 **Result (2026-12-30), month comparison.** Purchases and the month-by-month
 metrics were added to the Ossie model in SQL and DAX. With December split into
 two pretend months, the DAX equals SQL on Postgres, with and without a device
-filter. January is still to be checked once it is in `serving`.
+filter.
+
+**Result (2026-12-31), five report pages.** With December 2016 to March 2017 in
+`serving`, the DAX behind every page equals SQL on Postgres, for all months together
+and for each month. One known difference: Power BI stores the average order value with
+4 decimals, so its change can differ in the last digit.
 
 **Trade-offs and follow-ups.**
 - A table visual cannot put measures on rows, so `build_powerbi.py` adds a small

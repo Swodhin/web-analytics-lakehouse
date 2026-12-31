@@ -63,11 +63,11 @@ Then in Power BI Desktop:
    **Database**, user `ducklake`, password = `DUCKLAKE_DB_PASSWORD` from your
    `.env`. If it says the server does not support encryption, click **OK**
    to connect without it (the database is on your own laptop).
-3. On the empty *Overview* page, add a **Table** visual and tick every metric
-   (folder *Metrics*, table *sessions*).
+3. Add a new page with the **+** next to the page names. On it, add a **Table** visual
+   and tick every metric (folder *Metrics*, table *sessions*).
 4. **It works if the table shows the same numbers `publish_serving` printed.**
    Tick `channels > channel_grouping` too, to test a join.
-5. Close Desktop without saving when nothing in the report was changed.
+5. Close Desktop without saving, so the extra page is not kept.
 
 ## Change a report page and save it
 
@@ -124,7 +124,8 @@ The month filter shows months as `Dec 2016`, in date order, on every page. It us
 `dates[month_label]`, a column that `semantic/build_powerbi.py` adds to the model.
 
 The numbers come from metrics in the Ossie model. The `month_comparison` table in
-`model.bim` only holds row names, texts and colours, and is written by
+`model.bim` only holds row names, texts, colours and the rule for small sources on the
+Acquisition page, and is written by
 `semantic/build_powerbi.py`.
 
 The Acquisition page adds up every month when no month is picked, and its header
