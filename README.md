@@ -179,12 +179,13 @@ Why each choice was made: [ADR-011](docs/decisions.md).
 
 ## Airflow: run the pipeline day by day
 
-Two DAGs, both paused when Airflow starts ([ADR-010](docs/decisions.md)):
+Three DAGs, all paused when Airflow starts ([ADR-010](docs/decisions.md)):
 
 | DAG | Starts | Does |
 |---|---|---|
 | `ingest_ga` | one run per day of data (Nov 2016 to Mar 2017) | `extract` writes that day's file, `load_bronze` replaces that date in bronze and checks the counts |
 | `transform` | each time `ingest_ga` loads a day (the `bronze_ga_sessions` asset) | builds silver, then gold, and runs their tests. Silver builds every day bronze has that silver does not. Gold does the same from silver, up to `gold_end_date` |
+| `publish` | each time `transform` builds gold (the `gold_ga` asset) | validates the Ossie model, checks that gold has every column it lists, then copies those tables to PostgreSQL (`serving`) for Power BI. If a check fails, the old tables stay |
 
 Try it with one week of the sample (PowerShell or any shell, from the repo folder):
 
@@ -192,13 +193,18 @@ Try it with one week of the sample (PowerShell or any shell, from the repo folde
 docker compose up -d --wait --build      # builds the Airflow image the first time (a few minutes)
 docker compose exec airflow-scheduler airflow dags unpause ingest_ga
 docker compose exec airflow-scheduler airflow dags unpause transform
+docker compose exec airflow-scheduler airflow dags unpause publish
 docker compose exec airflow-scheduler airflow backfill create --dag-id ingest_ga --from-date 2016-11-01 --to-date 2016-11-07
 ```
 
 Then open http://localhost:8080. In `ingest_ga` each day turns green, one
-`load_bronze` at a time. `transform` runs after them. Running the same
+`load_bronze` at a time. `transform` runs after them, and `publish` after each
+`transform`. Then press Refresh in Power BI to see the new data. Running the same
 backfill again changes nothing. In the UI you can do the same with the
 toggles and **Trigger > Backfill**.
+
+A paused DAG does not remember updates. If `transform` or `publish` was paused
+while data was loaded, unpause it and trigger it once by hand.
 
 ### Load real days from BigQuery
 
@@ -278,7 +284,7 @@ docs/decisions.md         decision log (why we chose what we chose)
 .github/workflows/ci.yml  CI
 ```
 
-Coming next: the publish and maintenance DAGs, `agent/`, `web/`.
+Coming next: the maintenance DAG, `agent/`, `web/`.
 
 ## Corrections to AI-assisted suggestions
 

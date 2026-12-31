@@ -240,10 +240,10 @@ and for each month. One known difference: Power BI stores the average order valu
 **Decision.** `airflow/Dockerfile` extends the official Airflow image with
 the pipeline's packages (`requirements-pipeline.txt`: DuckDB, PyIceberg, dbt)
 in a separate virtual environment, `/opt/lakehouse-venv`, and downloads
-DuckDB's extensions at build time. `ingestion/` and `dbt/` are mounted
+DuckDB's extensions at build time. `ingestion/`, `dbt/` and `semantic/` are mounted
 read-only. DAG tasks are `BashOperator` commands such as
 `python -m ingestion.bronze --date {{ ds }}` and `dbt build --select silver`.
-Two DAGs:
+Three DAGs:
 
 - `ingest_ga`, daily over Nov 2016 to Mar 2017, catch-up off. One run loads
   one day, taken from the logical date. `load_bronze` uses the `bronze_writer`
@@ -269,6 +269,20 @@ containers use the developer's own Google login file, mounted read-only. That
 login expires, and `ingest_ga` then fails until someone signs in again, so
 unattended runs would need a service account.
 The failure callback only logs; alerts come later.
+
+**Added 2026-12-31, the `publish` DAG.** Scheduled on the gold asset,
+`max_active_runs=1`. Three tasks: validate the Ossie model, check its columns
+against gold, copy to `serving`.
+- *All tables change together.* The copy is one Postgres transaction with a row
+  count check before the commit. A failed run leaves the last good tables.
+- *Every run copies everything.* The tables are small (about 276,000 sessions),
+  so there is no "what changed" logic. A backfill of 30 days
+  starts 30 publish runs, and each gives the same result.
+- *The Ossie validator is in the image.* It is downloaded when the image is
+  built, so a run does not depend on GitHub.
+- *Paused DAGs miss updates.* Airflow does not start a run later for an asset
+  update that came while the DAG was paused. This is why `transform` did not
+  start after February was loaded on 30 December: it was paused during the load.
 
 ## ADR-011: Gold is a star schema that loads by date, up to a set date
 
