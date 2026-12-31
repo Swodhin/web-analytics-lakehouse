@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
-  "name": "ovr_conversion_rate_this_month",
+  "name": "ovr_total_bounce_rate",
   "position": {
-    "x": 646,
+    "x": 1058,
     "y": 122,
-    "z": 12000,
+    "z": 14000,
     "height": 108,
     "width": 194,
-    "tabOrder": 12000
+    "tabOrder": 14000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -23,12 +23,12 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "conversion_rate_this_month"
+                  "Property": "bounce_rate"
                 }
               },
-              "queryRef": "sessions.conversion_rate_this_month",
-              "nativeQueryRef": "Conversion rate",
-              "displayName": "Conversion rate"
+              "queryRef": "sessions.bounce_rate",
+              "nativeQueryRef": "Bounce rate",
+              "displayName": "Bounce rate"
             }
           ]
         }
@@ -61,6 +61,13 @@
                       "Percent": 0
                     }
                   }
+                }
+              }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "1L"
                 }
               }
             }
@@ -109,7 +116,7 @@
                       "Entity": "month_comparison"
                     }
                   },
-                  "Property": "Conversion rate vs month before"
+                  "Property": "Bounce rate change for one month"
                 }
               }
             },
@@ -143,8 +150,8 @@
                 }
               }
             ],
-            "metadata": "sessions.conversion_rate_this_month",
-            "id": "change_conversion_rate",
+            "metadata": "sessions.bounce_rate",
+            "id": "change_bounce_rate",
             "order": 0
           }
         },
@@ -175,8 +182,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.conversion_rate_this_month",
-            "id": "change_conversion_rate"
+            "metadata": "sessions.bounce_rate",
+            "id": "change_bounce_rate"
           }
         }
       ],
@@ -200,7 +207,7 @@
                           "Entity": "month_comparison"
                         }
                       },
-                      "Property": "Conversion rate change color"
+                      "Property": "Bounce rate change color"
                     }
                   }
                 }
@@ -208,8 +215,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.conversion_rate_this_month",
-            "id": "change_conversion_rate"
+            "metadata": "sessions.bounce_rate",
+            "id": "change_bounce_rate"
           }
         }
       ],
@@ -415,7 +422,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Conversion rate for the month shown, with the change from the month before'"
+                  "Value": "'Bounce rate for the months shown, with the change from the month before when one month is picked'"
                 }
               }
             }

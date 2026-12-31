@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
-  "name": "ovr_users_this_month",
+  "name": "ovr_total_conversion_rate",
   "position": {
-    "x": 234,
+    "x": 646,
     "y": 122,
-    "z": 10000,
+    "z": 12000,
     "height": 108,
     "width": 194,
-    "tabOrder": 10000
+    "tabOrder": 12000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -23,12 +23,12 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "users_this_month"
+                  "Property": "conversion_rate"
                 }
               },
-              "queryRef": "sessions.users_this_month",
-              "nativeQueryRef": "Users",
-              "displayName": "Users"
+              "queryRef": "sessions.conversion_rate",
+              "nativeQueryRef": "Conversion rate",
+              "displayName": "Conversion rate"
             }
           ]
         }
@@ -109,7 +109,7 @@
                       "Entity": "month_comparison"
                     }
                   },
-                  "Property": "Users vs month before"
+                  "Property": "Conversion rate change for one month"
                 }
               }
             },
@@ -143,8 +143,8 @@
                 }
               }
             ],
-            "metadata": "sessions.users_this_month",
-            "id": "change_users",
+            "metadata": "sessions.conversion_rate",
+            "id": "change_conversion_rate",
             "order": 0
           }
         },
@@ -175,8 +175,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.users_this_month",
-            "id": "change_users"
+            "metadata": "sessions.conversion_rate",
+            "id": "change_conversion_rate"
           }
         }
       ],
@@ -200,7 +200,7 @@
                           "Entity": "month_comparison"
                         }
                       },
-                      "Property": "Users change color"
+                      "Property": "Conversion rate change color"
                     }
                   }
                 }
@@ -208,8 +208,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.users_this_month",
-            "id": "change_users"
+            "metadata": "sessions.conversion_rate",
+            "id": "change_conversion_rate"
           }
         }
       ],
@@ -415,7 +415,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Users for the month shown, with the change from the month before'"
+                  "Value": "'Conversion rate for the months shown, with the change from the month before when one month is picked'"
                 }
               }
             }

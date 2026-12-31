@@ -397,8 +397,13 @@ def text_measures() -> dict[str, tuple[str, list[str]]]:
             [*MONTH_NAMES, f'RETURN "Month comparison: " & {both}'],
         ),
         "Header text": (
-            "Right side of the page header: the shop and the two months.",
-            [*MONTH_NAMES, f'RETURN "Google Merchandise Store  ·  " & {both}'],
+            "Header of the Overview page: the shop, and the month picked with the month before it."
+            " With more months it names the first and the last one, because the cards add them up.",
+            [
+                *MONTH_NAMES,
+                f"VAR months = IF(HASONEVALUE(dates[year_month]), {both}, [Months shown])",
+                'RETURN "Google Merchandise Store  ·  " & months',
+            ],
         ),
     }
     for word in ("sessions", "revenue"):

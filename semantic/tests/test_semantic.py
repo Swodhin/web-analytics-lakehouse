@@ -292,16 +292,21 @@ def test_every_metric_has_sql_and_dax():
         assert "DAX" in dialects, metric["name"]
 
 
-def fields_used(node):
-    """Every (kind, table, name) a report visual refers to."""
+def fields_used(node, aliases=None):
+    """Every (kind, table, name) a report visual refers to. A saved filter names its tables by alias."""
+    aliases = aliases or {}
     if isinstance(node, dict):
+        if isinstance(node.get("From"), list):
+            aliases = {source["Name"]: source["Entity"] for source in node["From"]}
         for kind in ("Measure", "Column"):
             if isinstance(node.get(kind), dict) and "Property" in node[kind]:
-                yield kind, node[kind]["Expression"]["SourceRef"]["Entity"], node[kind]["Property"]
+                source = node[kind]["Expression"]["SourceRef"]
+                table = source["Entity"] if "Entity" in source else aliases[source["Source"]]
+                yield kind, table, node[kind]["Property"]
         node = list(node.values())
     if isinstance(node, list):
         for item in node:
-            yield from fields_used(item)
+            yield from fields_used(item, aliases)
 
 
 def test_pages_take_every_colour_from_the_theme():
@@ -322,7 +327,7 @@ def test_report_only_uses_fields_in_the_model(bim):
     assert visuals
     for path in visuals:
         # Fields put on the visual, and measures used for titles, change lines and colours.
-        # Not filters: they may refer to tables by a short alias.
+        # Also the choice saved in a slicer. Not the filters in filterConfig.
         visual = json.loads(path.read_text(encoding="utf-8"))["visual"]
         parts = [visual.get(part, {}) for part in ("query", "objects", "visualContainerObjects")]
         assert set(fields_used(parts)) <= known, path.parent.name

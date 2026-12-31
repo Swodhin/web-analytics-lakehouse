@@ -98,10 +98,13 @@ A measure or relationship made in Desktop is lost in step 2. Add it to
 | Products | What sells and what does not: product revenue by category, best-selling products, and products that were viewed but never bought; filters for month and category | Built |
 | Audience | Who visits and how well they convert: bounce rate and conversion rate by device, countries with their sessions, bounce rate and conversion rate, and sessions by browser | Built |
 
-The whole Overview page shows one month: the month picked in the filter, or the
-latest month when none is picked. The header, the chart titles and the table name
-that month and the month before it.
+The Overview page opens with March 2017 picked and compares it with the month before.
+The header, the chart titles and the table name both months. The month is saved in the
+filter: when a newer month is loaded, pick it and save the report.
 
+- **All months:** the cards add up every month, without a change, and the header says
+  which months. The daily charts and the table always need two months, so they stay on
+  the latest month and the one before. Their titles say so.
 - **Change** (▲ or ▼): counts and money change in percent, rates in points (pts).
   Green is better and red is worse. For bounce rate a fall is better. The cards and the
   table use the same measures for this.
@@ -113,10 +116,9 @@ that month and the month before it.
 - **Purchases** is Google's count of transactions, the same count average order
   value divides by.
 
-On the other four pages the cards show the same change next to the number, but only when
-one month is picked. With all months together there is no month before to compare with.
-For the drop-off cards on Funnel a fall is better. "Products viewed, but never bought"
-has no change.
+The cards on every page show the change only when one month is picked. With all months
+together there is no month before to compare with. For the drop-off cards on Funnel a
+fall is better. "Products viewed, but never bought" has no change.
 
 The month filter shows months as `Dec 2016`, in date order, on every page. It uses
 `dates[month_label]`, a column that `semantic/build_powerbi.py` adds to the model.

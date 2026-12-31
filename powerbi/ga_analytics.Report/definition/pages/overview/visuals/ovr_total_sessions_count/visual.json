@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
-  "name": "ovr_average_order_value_this_month",
+  "name": "ovr_total_sessions_count",
   "position": {
-    "x": 852,
+    "x": 28,
     "y": 122,
-    "z": 13000,
+    "z": 9000,
     "height": 108,
     "width": 194,
-    "tabOrder": 13000
+    "tabOrder": 9000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -23,12 +23,12 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "average_order_value_this_month"
+                  "Property": "sessions_count"
                 }
               },
-              "queryRef": "sessions.average_order_value_this_month",
-              "nativeQueryRef": "Average order value",
-              "displayName": "Average order value"
+              "queryRef": "sessions.sessions_count",
+              "nativeQueryRef": "Sessions",
+              "displayName": "Sessions"
             }
           ]
         }
@@ -109,7 +109,7 @@
                       "Entity": "month_comparison"
                     }
                   },
-                  "Property": "Average order value vs month before"
+                  "Property": "Sessions change for one month"
                 }
               }
             },
@@ -143,8 +143,8 @@
                 }
               }
             ],
-            "metadata": "sessions.average_order_value_this_month",
-            "id": "change_average_order_value",
+            "metadata": "sessions.sessions_count",
+            "id": "change_sessions",
             "order": 0
           }
         },
@@ -175,8 +175,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.average_order_value_this_month",
-            "id": "change_average_order_value"
+            "metadata": "sessions.sessions_count",
+            "id": "change_sessions"
           }
         }
       ],
@@ -200,7 +200,7 @@
                           "Entity": "month_comparison"
                         }
                       },
-                      "Property": "Average order value change color"
+                      "Property": "Sessions change color"
                     }
                   }
                 }
@@ -208,8 +208,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.average_order_value_this_month",
-            "id": "change_average_order_value"
+            "metadata": "sessions.sessions_count",
+            "id": "change_sessions"
           }
         }
       ],
@@ -415,7 +415,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Average order value for the month shown, with the change from the month before'"
+                  "Value": "'Sessions for the months shown, with the change from the month before when one month is picked'"
                 }
               }
             }

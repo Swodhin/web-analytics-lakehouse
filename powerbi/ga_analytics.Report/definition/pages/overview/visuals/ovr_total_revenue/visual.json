@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
-  "name": "ovr_bounce_rate_this_month",
+  "name": "ovr_total_revenue",
   "position": {
-    "x": 1058,
+    "x": 440,
     "y": 122,
-    "z": 14000,
+    "z": 11000,
     "height": 108,
     "width": 194,
-    "tabOrder": 14000
+    "tabOrder": 11000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -23,12 +23,12 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "bounce_rate_this_month"
+                  "Property": "revenue"
                 }
               },
-              "queryRef": "sessions.bounce_rate_this_month",
-              "nativeQueryRef": "Bounce rate",
-              "displayName": "Bounce rate"
+              "queryRef": "sessions.revenue",
+              "nativeQueryRef": "Revenue",
+              "displayName": "Revenue"
             }
           ]
         }
@@ -61,6 +61,13 @@
                       "Percent": 0
                     }
                   }
+                }
+              }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
                 }
               }
             }
@@ -109,7 +116,7 @@
                       "Entity": "month_comparison"
                     }
                   },
-                  "Property": "Bounce rate vs month before"
+                  "Property": "Revenue change for one month"
                 }
               }
             },
@@ -143,8 +150,8 @@
                 }
               }
             ],
-            "metadata": "sessions.bounce_rate_this_month",
-            "id": "change_bounce_rate",
+            "metadata": "sessions.revenue",
+            "id": "change_revenue",
             "order": 0
           }
         },
@@ -175,8 +182,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.bounce_rate_this_month",
-            "id": "change_bounce_rate"
+            "metadata": "sessions.revenue",
+            "id": "change_revenue"
           }
         }
       ],
@@ -200,7 +207,7 @@
                           "Entity": "month_comparison"
                         }
                       },
-                      "Property": "Bounce rate change color"
+                      "Property": "Revenue change color"
                     }
                   }
                 }
@@ -208,8 +215,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.bounce_rate_this_month",
-            "id": "change_bounce_rate"
+            "metadata": "sessions.revenue",
+            "id": "change_revenue"
           }
         }
       ],
@@ -415,7 +422,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bounce rate for the month shown, with the change from the month before'"
+                  "Value": "'Revenue for the months shown, with the change from the month before when one month is picked'"
                 }
               }
             }

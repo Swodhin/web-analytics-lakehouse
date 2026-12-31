@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
-  "name": "ovr_revenue_this_month",
+  "name": "ovr_total_users",
   "position": {
-    "x": 440,
+    "x": 234,
     "y": 122,
-    "z": 11000,
+    "z": 10000,
     "height": 108,
     "width": 194,
-    "tabOrder": 11000
+    "tabOrder": 10000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -23,12 +23,12 @@
                       "Entity": "sessions"
                     }
                   },
-                  "Property": "revenue_this_month"
+                  "Property": "users"
                 }
               },
-              "queryRef": "sessions.revenue_this_month",
-              "nativeQueryRef": "Revenue",
-              "displayName": "Revenue"
+              "queryRef": "sessions.users",
+              "nativeQueryRef": "Users",
+              "displayName": "Users"
             }
           ]
         }
@@ -109,7 +109,7 @@
                       "Entity": "month_comparison"
                     }
                   },
-                  "Property": "Revenue vs month before"
+                  "Property": "Users change for one month"
                 }
               }
             },
@@ -143,8 +143,8 @@
                 }
               }
             ],
-            "metadata": "sessions.revenue_this_month",
-            "id": "change_revenue",
+            "metadata": "sessions.users",
+            "id": "change_users",
             "order": 0
           }
         },
@@ -175,8 +175,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.revenue_this_month",
-            "id": "change_revenue"
+            "metadata": "sessions.users",
+            "id": "change_users"
           }
         }
       ],
@@ -200,7 +200,7 @@
                           "Entity": "month_comparison"
                         }
                       },
-                      "Property": "Revenue change color"
+                      "Property": "Users change color"
                     }
                   }
                 }
@@ -208,8 +208,8 @@
             }
           },
           "selector": {
-            "metadata": "sessions.revenue_this_month",
-            "id": "change_revenue"
+            "metadata": "sessions.users",
+            "id": "change_users"
           }
         }
       ],
@@ -415,7 +415,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Revenue for the month shown, with the change from the month before'"
+                  "Value": "'Users for the months shown, with the change from the month before when one month is picked'"
                 }
               }
             }
