@@ -70,6 +70,13 @@ COMPARED = (
     "average_order_value",
     "conversion_rate",
     "bounce_rate",
+    "drop_after_product_view",
+    "drop_after_cart",
+    "drop_after_checkout",
+    "cart_abandonment",
+    "product_views",
+    "units_sold",
+    "product_revenue",
 )
 COMPARISON_METRICS = {
     f"{metric}_{suffix}" for metric in COMPARED for suffix in ("this_month", "previous_month", "change")
@@ -220,6 +227,13 @@ def test_month_comparison_sql_works_across_new_year():
         "revenue": (30, 15, -0.5),
         "conversion_rate": (0.5, 0.5, 0),
         "bounce_rate": (0.5, 0, -0.5),
+        "drop_after_product_view": (0, 0, 0),
+        "drop_after_cart": (0, 1, 1),
+        "drop_after_checkout": (0, 0, 0),
+        "cart_abandonment": (0, 1, 1),
+        "product_views": (5, 7, pytest.approx(0.4)),
+        "units_sold": (3, 0, -1),
+        "product_revenue": (44.5, 0, -1),
     }
 
 

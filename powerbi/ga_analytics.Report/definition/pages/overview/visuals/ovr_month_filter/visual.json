@@ -27,8 +27,8 @@
                 }
               },
               "queryRef": "dates.month_label",
-              "nativeQueryRef": "Month (All = latest)",
-              "displayName": "Month (All = latest)",
+              "nativeQueryRef": "Month",
+              "displayName": "Month",
               "active": true
             }
           ]
@@ -57,7 +57,7 @@
                 "color": {
                   "expr": {
                     "ThemeDataColor": {
-                      "ColorId": 4,
+                      "ColorId": 9,
                       "Percent": 0
                     }
                   }
@@ -67,7 +67,14 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "10D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }

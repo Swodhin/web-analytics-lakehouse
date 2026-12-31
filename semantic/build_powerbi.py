@@ -99,8 +99,25 @@ HEADLINE_ONLY_ROWS = (
     ("Users", "users", "#,0", None),
     ("Average order value", "average_order_value", "$#,0.00", None),
 )
+# Metrics shown on cards of the Funnel and Products pages, with the change next to them.
+CARD_ONLY_ROWS = (
+    ("Drop after product view", "drop_after_product_view", "0.0%", 1),
+    ("Drop after cart", "drop_after_cart", "0.0%", 1),
+    ("Drop after checkout", "drop_after_checkout", "0.0%", 1),
+    ("Cart abandonment", "cart_abandonment", "0.0%", 1),
+    ("Product revenue", "product_revenue", "$#,0", None),
+    ("Units sold", "units_sold", "#,0", None),
+    ("Product page views", "product_views", "#,0", None),
+)
+CHANGE_ROWS = COMPARISON_ROWS + HEADLINE_ONLY_ROWS + CARD_ONLY_ROWS
 # A fall in these metrics is good news.
-LOWER_IS_BETTER = ("bounce_rate",)
+LOWER_IS_BETTER = (
+    "bounce_rate",
+    "drop_after_product_view",
+    "drop_after_cart",
+    "drop_after_checkout",
+    "cart_abandonment",
+)
 # DAX can only return a colour as text, so the colours are read from the report theme here.
 THEME = (
     Path(__file__).resolve().parent.parent
@@ -115,7 +132,7 @@ COMPARISON_COLUMNS = {
     "This month": "this_month",
     "Change": "change",
 }
-for _, _prefix, _format, _points in COMPARISON_ROWS + HEADLINE_ONLY_ROWS:
+for _, _prefix, _format, _points in CHANGE_ROWS:
     MEASURE_FORMATS[f"{_prefix}_this_month"] = _format
     MEASURE_FORMATS[f"{_prefix}_previous_month"] = _format
     MEASURE_FORMATS[f"{_prefix}_change"] = "+0.00%;-0.00%;0.00%" if _points else "+0.0%;-0.0%;0.0%"
@@ -207,13 +224,9 @@ def headline_change(prefix: str, points: int | None) -> list[str]:
         size = f'FORMAT(ABS({change}), "0.0%")'
     else:
         size = f'FORMAT(ABS({change}) * 100, "0.{"0" * points}") & " pts"'
-    if prefix in LOWER_IS_BETTER:
-        ending = f' & SWITCH(TRUE(), {change} < 0, " (better)", {change} > 0, " (worse)", "")'
-    else:
-        ending = ""
     return [
         f'VAR arrow = SWITCH(TRUE(), {change} > 0, "▲ ", {change} < 0, "▼ ", "")',
-        f'RETURN IF(ISBLANK({change}), "", arrow & {size}{ending})',
+        f'RETURN IF(ISBLANK({change}), "", arrow & {size})',
     ]
 
 
@@ -397,7 +410,7 @@ def text_measures() -> dict[str, tuple[str, list[str]]]:
                 'IF(ISBLANK([sessions_previous_month]), "", " and " & month_before & " (dashed)")',
             ],
         )
-    for name, prefix, _, points in COMPARISON_ROWS + HEADLINE_ONLY_ROWS:
+    for name, prefix, _, points in CHANGE_ROWS:
         texts[f"{name} vs month before"] = (
             f"Text under the {name} headline number.",
             headline_change(prefix, points),
@@ -405,6 +418,11 @@ def text_measures() -> dict[str, tuple[str, list[str]]]:
         texts[f"{name} change color"] = (
             f"Colour of the text under the {name} headline number: better or worse.",
             headline_color(prefix),
+        )
+        # The other pages add up all months when none is picked. A change would not fit that total.
+        texts[f"{name} change for one month"] = (
+            f"The {name} change, only when one month is picked in the month filter.",
+            [f'IF(HASONEVALUE(dates[year_month]), [{name} vs month before], "")'],
         )
     texts |= acquisition_measures() | funnel_measures() | product_measures() | audience_measures()
     return texts

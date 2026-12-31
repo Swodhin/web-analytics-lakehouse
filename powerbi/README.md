@@ -113,6 +113,11 @@ that month and the month before it.
 - **Purchases** is Google's count of transactions, the same count average order
   value divides by.
 
+On the other four pages the cards show the same change next to the number, but only when
+one month is picked. With all months together there is no month before to compare with.
+For the drop-off cards on Funnel a fall is better. "Products viewed, but never bought"
+has no change.
+
 The month filter shows months as `Dec 2016`, in date order, on every page. It uses
 `dates[month_label]`, a column that `semantic/build_powerbi.py` adds to the model.
 

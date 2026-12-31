@@ -1333,3 +1333,371 @@ metrics:
             VAR this_value = [bounce_rate_this_month]
             VAR previous_value = [bounce_rate_previous_month]
             RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)
+
+# The same comparison for the cards on the Funnel and Products pages.
+
+  - name: drop_after_product_view_this_month
+    description: >
+      Share lost after product view in the latest month.
+    ai_context:
+      synonyms: ["share lost after product view this month", "share lost after product view latest month"]
+    expression:
+      sql: >-
+        1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session AND sessions.reached_product_view THEN CASE WHEN sessions.reached_cart THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([drop_after_product_view], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: drop_after_product_view_previous_month
+    description: >
+      Share lost after product view in the month before the latest month.
+    ai_context:
+      synonyms: ["share lost after product view last month", "share lost after product view previous month"]
+    expression:
+      sql: >-
+        1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session AND sessions.reached_product_view THEN CASE WHEN sessions.reached_cart THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([drop_after_product_view], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: drop_after_product_view_change
+    description: >
+      Share lost after product view this month minus the month before, as a fraction: 0.01 is 1 point.
+    ai_context:
+      synonyms: ["share lost after product view month over month", "share lost after product view MoM"]
+    expression:
+      sql: >-
+        (1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session AND sessions.reached_product_view THEN CASE WHEN sessions.reached_cart THEN 1.0 ELSE 0.0 END END))
+        - (1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session AND sessions.reached_product_view THEN CASE WHEN sessions.reached_cart THEN 1.0 ELSE 0.0 END END))
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [drop_after_product_view_this_month]
+            VAR previous_value = [drop_after_product_view_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)
+
+  - name: drop_after_cart_this_month
+    description: >
+      Share lost after add to cart in the latest month.
+    ai_context:
+      synonyms: ["share lost after add to cart this month", "share lost after add to cart latest month"]
+    expression:
+      sql: >-
+        1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session AND sessions.reached_cart THEN CASE WHEN sessions.reached_checkout THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([drop_after_cart], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: drop_after_cart_previous_month
+    description: >
+      Share lost after add to cart in the month before the latest month.
+    ai_context:
+      synonyms: ["share lost after add to cart last month", "share lost after add to cart previous month"]
+    expression:
+      sql: >-
+        1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session AND sessions.reached_cart THEN CASE WHEN sessions.reached_checkout THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([drop_after_cart], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: drop_after_cart_change
+    description: >
+      Share lost after add to cart this month minus the month before, as a fraction: 0.01 is 1 point.
+    ai_context:
+      synonyms: ["share lost after add to cart month over month", "share lost after add to cart MoM"]
+    expression:
+      sql: >-
+        (1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session AND sessions.reached_cart THEN CASE WHEN sessions.reached_checkout THEN 1.0 ELSE 0.0 END END))
+        - (1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session AND sessions.reached_cart THEN CASE WHEN sessions.reached_checkout THEN 1.0 ELSE 0.0 END END))
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [drop_after_cart_this_month]
+            VAR previous_value = [drop_after_cart_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)
+
+  - name: drop_after_checkout_this_month
+    description: >
+      Share lost after checkout in the latest month.
+    ai_context:
+      synonyms: ["share lost after checkout this month", "share lost after checkout latest month"]
+    expression:
+      sql: >-
+        1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session AND sessions.reached_checkout THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([drop_after_checkout], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: drop_after_checkout_previous_month
+    description: >
+      Share lost after checkout in the month before the latest month.
+    ai_context:
+      synonyms: ["share lost after checkout last month", "share lost after checkout previous month"]
+    expression:
+      sql: >-
+        1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session AND sessions.reached_checkout THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([drop_after_checkout], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: drop_after_checkout_change
+    description: >
+      Share lost after checkout this month minus the month before, as a fraction: 0.01 is 1 point.
+    ai_context:
+      synonyms: ["share lost after checkout month over month", "share lost after checkout MoM"]
+    expression:
+      sql: >-
+        (1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session AND sessions.reached_checkout THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END))
+        - (1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session AND sessions.reached_checkout THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END))
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [drop_after_checkout_this_month]
+            VAR previous_value = [drop_after_checkout_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)
+
+  - name: cart_abandonment_this_month
+    description: >
+      Cart abandonment in the latest month.
+    ai_context:
+      synonyms: ["cart abandonment this month", "cart abandonment latest month"]
+    expression:
+      sql: >-
+        1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session AND sessions.reached_cart THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([cart_abandonment], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: cart_abandonment_previous_month
+    description: >
+      Cart abandonment in the month before the latest month.
+    ai_context:
+      synonyms: ["cart abandonment last month", "cart abandonment previous month"]
+    expression:
+      sql: >-
+        1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session AND sessions.reached_cart THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([cart_abandonment], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: cart_abandonment_change
+    description: >
+      Cart abandonment this month minus the month before, as a fraction: 0.01 is 1 point.
+    ai_context:
+      synonyms: ["cart abandonment month over month", "cart abandonment MoM"]
+    expression:
+      sql: >-
+        (1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions)
+        AND sessions.is_counted_session AND sessions.reached_cart THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END))
+        - (1 - AVG(CASE WHEN EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date) = (SELECT MAX(EXTRACT(YEAR FROM sessions.session_date) * 12 + EXTRACT(MONTH FROM sessions.session_date))
+        FROM serving.fct_sessions AS sessions) - 1
+        AND sessions.is_counted_session AND sessions.reached_cart THEN CASE WHEN sessions.reached_purchase THEN 1.0 ELSE 0.0 END END))
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [cart_abandonment_this_month]
+            VAR previous_value = [cart_abandonment_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)
+
+  - name: product_views_this_month
+    description: >
+      Product page views in the latest month.
+    ai_context:
+      synonyms: ["product page views this month", "product page views latest month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) THEN product_daily.product_views END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([product_views_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: product_views_previous_month
+    description: >
+      Product page views in the month before the latest month.
+    ai_context:
+      synonyms: ["product page views last month", "product page views previous month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) - 1 THEN product_daily.product_views END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([product_views_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: product_views_change
+    description: >
+      Change in product page views from the month before, as a fraction: 0.05 is +5%.
+    ai_context:
+      synonyms: ["product page views month over month", "product page views MoM"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) THEN product_daily.product_views END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) - 1 THEN product_daily.product_views END), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [product_views_this_month]
+            VAR previous_value = [product_views_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
+
+  - name: units_sold_this_month
+    description: >
+      Units sold in the latest month.
+    ai_context:
+      synonyms: ["units sold this month", "units sold latest month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) THEN product_daily.units_sold END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([units_sold_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: units_sold_previous_month
+    description: >
+      Units sold in the month before the latest month.
+    ai_context:
+      synonyms: ["units sold last month", "units sold previous month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) - 1 THEN product_daily.units_sold END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([units_sold_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: units_sold_change
+    description: >
+      Change in units sold from the month before, as a fraction: 0.05 is +5%.
+    ai_context:
+      synonyms: ["units sold month over month", "units sold MoM"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) THEN product_daily.units_sold END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) - 1 THEN product_daily.units_sold END), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [units_sold_this_month]
+            VAR previous_value = [units_sold_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
+
+  - name: product_revenue_this_month
+    description: >
+      Product revenue in USD in the latest month.
+    ai_context:
+      synonyms: ["product revenue in USD this month", "product revenue in USD latest month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) THEN product_daily.product_revenue_usd END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, 0), "yyyy-mm")
+            RETURN CALCULATE([product_revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: product_revenue_previous_month
+    description: >
+      Product revenue in USD in the month before the latest month.
+    ai_context:
+      synonyms: ["product revenue in USD last month", "product revenue in USD previous month"]
+    expression:
+      sql: >-
+        SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) - 1 THEN product_daily.product_revenue_usd END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))
+            VAR month = FORMAT(EOMONTH(last_day, -1), "yyyy-mm")
+            RETURN CALCULATE([product_revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)
+
+  - name: product_revenue_change
+    description: >
+      Change in product revenue in USD from the month before, as a fraction: 0.05 is +5%.
+    ai_context:
+      synonyms: ["product revenue in USD month over month", "product revenue in USD MoM"]
+    expression:
+      sql: >-
+        1.0 * SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) THEN product_daily.product_revenue_usd END)
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date) = (SELECT MAX(EXTRACT(YEAR FROM product_daily.session_date) * 12 + EXTRACT(MONTH FROM product_daily.session_date))
+        FROM serving.agg_product_daily AS product_daily) - 1 THEN product_daily.product_revenue_usd END), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: |-
+            VAR this_value = [product_revenue_this_month]
+            VAR previous_value = [product_revenue_previous_month]
+            RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))
