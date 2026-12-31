@@ -41,7 +41,7 @@ x-airflow-common: &airflow-common
       {"conn_type": "aws", "login": "${MINIO_ROOT_USER}", "password": "${MINIO_ROOT_PASSWORD}",
        "extra": {"endpoint_url": "http://minio:9000", "region_name": "us-east-1"}}
     AIRFLOW_CONN_DUCKLAKE_CATALOG: postgresql://${DUCKLAKE_DB_USER}:${DUCKLAKE_DB_PASSWORD}@postgres:5432/ducklake
-    # Settings for the pipeline code the DAGs run (ingestion/ and dbt/).
+    # Settings for the pipeline code the DAGs run (ingestion/, dbt/ and semantic/).
     # Same names as in .env, but with the service names Docker uses inside
     # its network (minio, polaris, postgres) instead of localhost.
     LAKEHOUSE_HOME: /opt/lakehouse
@@ -76,6 +76,7 @@ x-airflow-common: &airflow-common
     # Pipeline code, read-only: edit it on your laptop, the next task run uses it.
     - ./ingestion:/opt/lakehouse/ingestion:ro
     - ./dbt:/opt/lakehouse/dbt:ro
+    - ./semantic:/opt/lakehouse/semantic:ro
     # Day files the extract task writes (synthetic sample for now).
     - pipeline-data:/opt/lakehouse/data
     # Your Google login file, read-only. Without one, an empty file is used.

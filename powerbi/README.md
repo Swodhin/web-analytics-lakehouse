@@ -45,7 +45,8 @@ docker compose up -d --wait
 .\.venv\Scripts\python.exe -m ingestion.bronze --date 2016-11-02
 # then the dbt build, as in the main README
 
-# Copy gold into Postgres for Power BI, and print the metric values from the Ossie SQL:
+# Copy gold into Postgres for Power BI, and print the metric values from the Ossie SQL.
+# In Airflow the publish DAG does this copy after every gold build:
 .\.venv\Scripts\python.exe -m semantic.publish_serving
 
 # Check the Ossie model and regenerate the Power BI model from it:

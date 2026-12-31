@@ -12,15 +12,20 @@ before anything is copied.
 Then it prints every metric in the Ossie model, computed with the metric's SQL
 expression on those tables. Those numbers are what Power BI must show.
 
-Safe to rerun: each table is replaced in one transaction.
+Safe to rerun: all tables are replaced in one transaction, and only after the
+row counts match gold. If anything fails, the old tables stay as they were.
+
+The publish DAG (airflow/dags/publish.py) runs this after every gold build.
 
 Run (stack up, gold built):
     python -m semantic.publish_serving          # macOS / Linux / CI
+    python -m semantic.publish_serving --check-only   # only compare the columns, copy nothing
     .\\.venv\\Scripts\\python.exe -m semantic.publish_serving   # Windows PowerShell
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -54,7 +59,11 @@ def missing_columns(con, tables: dict[str, list[str]]) -> list[str]:
 
 
 def connect(env: dict[str, str]):
-    """In-memory DuckDB with the lake (read-only) and Postgres attached."""
+    """In-memory DuckDB with the lake (read-only) and Postgres attached.
+
+    MINIO_HOST and POSTGRES_HOST default to the laptop. Inside Docker (Airflow)
+    they are the service names, minio and postgres.
+    """
     import duckdb
 
     con = duckdb.connect()
@@ -69,11 +78,12 @@ def connect(env: dict[str, str]):
         [
             env["MINIO_ROOT_USER"],
             env["MINIO_ROOT_PASSWORD"],
-            f"localhost:{env.get('MINIO_API_PORT', '9000')}",
+            f"{env.get('MINIO_HOST', 'localhost')}:{env.get('MINIO_API_PORT', '9000')}",
         ],
     )
     pg = (
-        f"dbname=ducklake host=localhost port={env.get('POSTGRES_PORT', '5432')} "
+        f"dbname=ducklake host={env.get('POSTGRES_HOST', 'localhost')} "
+        f"port={env.get('POSTGRES_PORT', '5432')} "
         f"user={env['DUCKLAKE_DB_USER']} password={env['DUCKLAKE_DB_PASSWORD']}"
     )
     bucket = env.get("S3_BUCKET_DUCKLAKE", "ducklake")
@@ -83,15 +93,29 @@ def connect(env: dict[str, str]):
 
 
 def publish(con, tables: dict[str, list[str]]) -> dict[str, int]:
-    """Replace each serving table with a copy of its gold table. Returns row counts."""
+    """Replace the serving tables with copies of their gold tables. Returns row counts.
+
+    One transaction for all tables, so a report never reads new sessions next to
+    old products. A table with a different row count than gold undoes everything.
+    """
     con.execute("CREATE SCHEMA IF NOT EXISTS pg.serving")
     counts = {}
-    for table, columns in tables.items():
-        con.execute("BEGIN")
-        con.execute(f"DROP TABLE IF EXISTS pg.serving.{table}")
-        con.execute(f"CREATE TABLE pg.serving.{table} AS SELECT {', '.join(columns)} FROM lake.gold.{table}")
+    con.execute("BEGIN")
+    try:
+        for table, columns in tables.items():
+            con.execute(f"DROP TABLE IF EXISTS pg.serving.{table}")
+            con.execute(
+                f"CREATE TABLE pg.serving.{table} AS SELECT {', '.join(columns)} FROM lake.gold.{table}"
+            )
+            copied = con.execute(f"SELECT count(*) FROM pg.serving.{table}").fetchone()[0]
+            in_gold = con.execute(f"SELECT count(*) FROM lake.gold.{table}").fetchone()[0]
+            if copied != in_gold:
+                raise ValueError(f"serving.{table} has {copied} rows, gold has {in_gold}")
+            counts[table] = copied
         con.execute("COMMIT")
-        counts[table] = con.execute(f"SELECT count(*) FROM pg.serving.{table}").fetchone()[0]
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
     return counts
 
 
@@ -114,20 +138,23 @@ def metric_queries(model: dict) -> dict[str, str]:
     return queries
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Copy gold to the PostgreSQL serving schema.")
+    parser.add_argument("--check-only", action="store_true", help="compare the columns, copy nothing")
+    args = parser.parse_args(argv)
+
     model = yaml.safe_load(Path(OSSIE_MODEL).read_text(encoding="utf-8"))
     tables = published_tables(model)
     con = connect(load_env())
     if missing := missing_columns(con, tables):
         print("ERROR: in the Ossie model but not in gold: " + ", ".join(missing))
         return 1
+    print(f"All {sum(map(len, tables.values()))} columns the Ossie model lists are in gold.")
+    if args.check_only:
+        return 0
 
     for table, n in publish(con, tables).items():
-        in_gold = con.execute(f"SELECT count(*) FROM lake.gold.{table}").fetchone()[0]
         print(f"serving.{table}: {n} rows")
-        if n != in_gold:
-            print(f"ERROR: serving.{table} has {n} rows, gold has {in_gold}")
-            return 1
 
     print("\nMetrics from the Ossie SQL expressions (Power BI must show the same):")
     for name, sql in metric_queries(model).items():

@@ -22,3 +22,11 @@ RUN python -m venv /opt/lakehouse-venv \
 # They go to $HOME/.duckdb; group 0 can read them whatever AIRFLOW_UID is.
 RUN /opt/lakehouse-venv/bin/python -c "import duckdb; c = duckdb.connect(); [c.install_extension(e) for e in ('httpfs', 'iceberg', 'ducklake', 'postgres', 'avro')]" \
  && chmod -R g+rX /home/airflow/.duckdb
+
+# Download the Apache Ossie validator now, so the publish DAG does not need GitHub.
+# It goes to /opt/lakehouse/.ossie. docker-compose.yml mounts the live code over
+# the two folders copied here.
+COPY --chown=airflow:0 ingestion/__init__.py ingestion/settings.py /opt/lakehouse/ingestion/
+COPY --chown=airflow:0 semantic/__init__.py semantic/validate_ossie.py /opt/lakehouse/semantic/
+RUN cd /opt/lakehouse && /opt/lakehouse-venv/bin/python -m semantic.validate_ossie --download-only \
+ && chmod -R g+rwX /opt/lakehouse/.ossie
