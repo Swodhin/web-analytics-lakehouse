@@ -24,6 +24,11 @@
           "name": "web_analytics_theme.json",
           "path": "web_analytics_theme.json",
           "type": "CustomTheme"
+        },
+        {
+          "name": "ycotek_logo.png",
+          "path": "ycotek_logo.png",
+          "type": "Image"
         }
       ]
     }

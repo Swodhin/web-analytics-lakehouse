@@ -278,6 +278,927 @@
             ],
             "displayFolder": "Metrics",
             "formatString": "0.00%"
+          },
+          {
+            "name": "purchases",
+            "expression": "SUM(sessions[transactions])",
+            "description": "Number of purchases: Google's count of transactions. This is the count average_order_value divides by. It is not the number of order IDs, and a session with two purchases counts twice here but once in conversion_rate.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"transactions\", \"number of purchases\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_product_view",
+            "expression": "IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE()) + 0)",
+            "description": "Number of sessions with a product detail view.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions with a product detail view\", \"product view sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_cart",
+            "expression": "IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE()) + 0)",
+            "description": "Number of sessions with an add to cart.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions with an add to cart\", \"cart sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_checkout",
+            "expression": "IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE()) + 0)",
+            "description": "Number of sessions with a checkout step.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions with a checkout step\", \"checkout sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_purchase",
+            "expression": "IF([sessions_count] > 0, CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_purchase] = TRUE()) + 0)",
+            "description": "Number of sessions with at least one transaction.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions with at least one transaction\", \"purchase sessions\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "product_view_rate",
+            "expression": "IF([sessions_count] > 0, DIVIDE([sessions_product_view], [sessions_count]))",
+            "description": "Sessions with a product detail view divided by all sessions, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share of sessions with a product detail view\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "cart_rate",
+            "expression": "IF([sessions_count] > 0, DIVIDE([sessions_cart], [sessions_count]))",
+            "description": "Sessions with an add to cart divided by all sessions, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share of sessions with an add to cart\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "checkout_rate",
+            "expression": "IF([sessions_count] > 0, DIVIDE([sessions_checkout], [sessions_count]))",
+            "description": "Sessions with a checkout step divided by all sessions, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share of sessions with a checkout step\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_product_view",
+            "expression": [
+              "VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE())",
+              "VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_product_view] = TRUE(), sessions[reached_cart] = TRUE())",
+              "RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))"
+            ],
+            "description": "Share of the sessions with a product detail view that have no add to cart, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"drop-off after product view\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_cart",
+            "expression": [
+              "VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE())",
+              "VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_cart] = TRUE(), sessions[reached_checkout] = TRUE())",
+              "RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))"
+            ],
+            "description": "Share of the sessions with an add to cart that have no checkout step, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"drop-off after cart\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_checkout",
+            "expression": [
+              "VAR reached = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE())",
+              "VAR next_step = CALCULATE(COUNTROWS(sessions), sessions[is_counted_session] = TRUE(), sessions[reached_checkout] = TRUE(), sessions[reached_purchase] = TRUE())",
+              "RETURN IF(reached > 0, 1 - DIVIDE(next_step + 0, reached))"
+            ],
+            "description": "Share of the sessions with a checkout step that have no transaction, from 0 to 1.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"drop-off after checkout\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "product_views_count",
+            "expression": "SUM(product_daily[product_views])",
+            "description": "Times a product page was viewed. Being shown in a list does not count.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product page views\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "cart_adds_count",
+            "expression": "SUM(product_daily[adds_to_cart])",
+            "description": "Times a product was added to a cart. Counts the actions, not the units.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product adds to cart\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "units_sold_count",
+            "expression": "SUM(product_daily[units_sold])",
+            "description": "Units bought, over all products.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"items sold\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "#,0"
+          },
+          {
+            "name": "product_revenue",
+            "expression": "SUM(product_daily[product_revenue_usd])",
+            "description": "Product revenue in USD, to compare products and categories. For the total revenue of the shop use revenue: the two totals are slightly different.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"revenue by product\"]}"
+              }
+            ],
+            "displayFolder": "Metrics",
+            "formatString": "$#,0"
+          },
+          {
+            "name": "sessions_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([sessions_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Sessions in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions this month\", \"sessions latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([sessions_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Sessions in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions last month\", \"sessions previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "sessions_change",
+            "expression": [
+              "VAR this_value = [sessions_this_month]",
+              "VAR previous_value = [sessions_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in sessions from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"sessions month over month\", \"sessions MoM\", \"sessions growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "users_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([users], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Users in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"users this month\", \"users latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "users_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([users], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Users in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"users last month\", \"users previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "users_change",
+            "expression": [
+              "VAR this_value = [users_this_month]",
+              "VAR previous_value = [users_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in users from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"users month over month\", \"users MoM\", \"users growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "purchases_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([purchases], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Purchases in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"purchases this month\", \"purchases latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "purchases_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([purchases], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Purchases in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"purchases last month\", \"purchases previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "purchases_change",
+            "expression": [
+              "VAR this_value = [purchases_this_month]",
+              "VAR previous_value = [purchases_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in purchases from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"purchases month over month\", \"purchases MoM\", \"purchases growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "revenue_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Revenue in USD in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"revenue in USD this month\", \"revenue in USD latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0"
+          },
+          {
+            "name": "revenue_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Revenue in USD in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"revenue in USD last month\", \"revenue in USD previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0"
+          },
+          {
+            "name": "revenue_change",
+            "expression": [
+              "VAR this_value = [revenue_this_month]",
+              "VAR previous_value = [revenue_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in revenue in USD from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"revenue in USD month over month\", \"revenue in USD MoM\", \"revenue in USD growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "average_order_value_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([average_order_value], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Average order value in USD in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"average order value in USD this month\", \"average order value in USD latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0.00"
+          },
+          {
+            "name": "average_order_value_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([average_order_value], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Average order value in USD in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"average order value in USD last month\", \"average order value in USD previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0.00"
+          },
+          {
+            "name": "average_order_value_change",
+            "expression": [
+              "VAR this_value = [average_order_value_this_month]",
+              "VAR previous_value = [average_order_value_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in average order value in USD from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"average order value in USD month over month\", \"average order value in USD MoM\", \"average order value in USD growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "conversion_rate_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([conversion_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Conversion rate in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"conversion rate this month\", \"conversion rate latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "conversion_rate_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([conversion_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Conversion rate in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"conversion rate last month\", \"conversion rate previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "conversion_rate_change",
+            "expression": [
+              "VAR this_value = [conversion_rate_this_month]",
+              "VAR previous_value = [conversion_rate_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)"
+            ],
+            "description": "Conversion rate this month minus the month before, as a fraction: 0.01 is 1 point.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"conversion rate month over month\", \"conversion rate MoM\", \"conversion rate growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "bounce_rate_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([bounce_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Bounce rate in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"bounce rate this month\", \"bounce rate latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "bounce_rate_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([bounce_rate], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Bounce rate in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"bounce rate last month\", \"bounce rate previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "bounce_rate_change",
+            "expression": [
+              "VAR this_value = [bounce_rate_this_month]",
+              "VAR previous_value = [bounce_rate_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)"
+            ],
+            "description": "Bounce rate this month minus the month before, as a fraction: 0.01 is 1 point.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"bounce rate month over month\", \"bounce rate MoM\", \"bounce rate growth\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "drop_after_product_view_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([drop_after_product_view], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Share lost after product view in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after product view this month\", \"share lost after product view latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_product_view_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([drop_after_product_view], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Share lost after product view in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after product view last month\", \"share lost after product view previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_product_view_change",
+            "expression": [
+              "VAR this_value = [drop_after_product_view_this_month]",
+              "VAR previous_value = [drop_after_product_view_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)"
+            ],
+            "description": "Share lost after product view this month minus the month before, as a fraction: 0.01 is 1 point.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after product view month over month\", \"share lost after product view MoM\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "drop_after_cart_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([drop_after_cart], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Share lost after add to cart in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after add to cart this month\", \"share lost after add to cart latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_cart_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([drop_after_cart], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Share lost after add to cart in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after add to cart last month\", \"share lost after add to cart previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_cart_change",
+            "expression": [
+              "VAR this_value = [drop_after_cart_this_month]",
+              "VAR previous_value = [drop_after_cart_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)"
+            ],
+            "description": "Share lost after add to cart this month minus the month before, as a fraction: 0.01 is 1 point.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after add to cart month over month\", \"share lost after add to cart MoM\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "drop_after_checkout_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([drop_after_checkout], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Share lost after checkout in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after checkout this month\", \"share lost after checkout latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_checkout_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([drop_after_checkout], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Share lost after checkout in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after checkout last month\", \"share lost after checkout previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "drop_after_checkout_change",
+            "expression": [
+              "VAR this_value = [drop_after_checkout_this_month]",
+              "VAR previous_value = [drop_after_checkout_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)"
+            ],
+            "description": "Share lost after checkout this month minus the month before, as a fraction: 0.01 is 1 point.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"share lost after checkout month over month\", \"share lost after checkout MoM\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "cart_abandonment_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([cart_abandonment], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Cart abandonment in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"cart abandonment this month\", \"cart abandonment latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "cart_abandonment_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([cart_abandonment], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Cart abandonment in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"cart abandonment last month\", \"cart abandonment previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "cart_abandonment_change",
+            "expression": [
+              "VAR this_value = [cart_abandonment_this_month]",
+              "VAR previous_value = [cart_abandonment_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), this_value - previous_value)"
+            ],
+            "description": "Cart abandonment this month minus the month before, as a fraction: 0.01 is 1 point.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"cart abandonment month over month\", \"cart abandonment MoM\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "product_views_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([product_views_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Product page views in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product page views this month\", \"product page views latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "product_views_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([product_views_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Product page views in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product page views last month\", \"product page views previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "product_views_change",
+            "expression": [
+              "VAR this_value = [product_views_this_month]",
+              "VAR previous_value = [product_views_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in product page views from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product page views month over month\", \"product page views MoM\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "units_sold_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([units_sold_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Units sold in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"units sold this month\", \"units sold latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "units_sold_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([units_sold_count], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Units sold in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"units sold last month\", \"units sold previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "#,0"
+          },
+          {
+            "name": "units_sold_change",
+            "expression": [
+              "VAR this_value = [units_sold_this_month]",
+              "VAR previous_value = [units_sold_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in units sold from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"units sold month over month\", \"units sold MoM\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "product_revenue_this_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, 0), \"yyyy-mm\")",
+              "RETURN CALCULATE([product_revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Product revenue in USD in the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product revenue in USD this month\", \"product revenue in USD latest month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0"
+          },
+          {
+            "name": "product_revenue_previous_month",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR month = FORMAT(EOMONTH(last_day, -1), \"yyyy-mm\")",
+              "RETURN CALCULATE([product_revenue], ALLEXCEPT(dates, dates[day_of_month]), dates[year_month] = month)"
+            ],
+            "description": "Product revenue in USD in the month before the latest month.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product revenue in USD last month\", \"product revenue in USD previous month\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "$#,0"
+          },
+          {
+            "name": "product_revenue_change",
+            "expression": [
+              "VAR this_value = [product_revenue_this_month]",
+              "VAR previous_value = [product_revenue_previous_month]",
+              "RETURN IF(NOT ISBLANK(this_value) && NOT ISBLANK(previous_value), DIVIDE(this_value - previous_value, previous_value))"
+            ],
+            "description": "Change in product revenue in USD from the month before, as a fraction: 0.05 is +5%.\n",
+            "annotations": [
+              {
+                "name": "OssieAIContext",
+                "value": "{\"synonyms\": [\"product revenue in USD month over month\", \"product revenue in USD MoM\"]}"
+              }
+            ],
+            "displayFolder": "Month comparison",
+            "formatString": "+0.0%;-0.0%;0.0%"
           }
         ]
       },
@@ -297,6 +1218,13 @@
               }
             ],
             "isKey": true
+          },
+          {
+            "name": "day_of_month",
+            "sourceColumn": "day_of_month",
+            "dataType": "int64",
+            "description": "Day of the month, 1 to 31. Use it to put two months on the same axis.",
+            "summarizeBy": "none"
           },
           {
             "name": "day_of_week",
@@ -381,6 +1309,15 @@
             "sourceColumn": "is_weekend",
             "dataType": "boolean",
             "description": "True on Saturday and Sunday."
+          },
+          {
+            "type": "calculated",
+            "name": "month_label",
+            "description": "Month and year for the month filter, such as Dec 2016. Sorted by year_month.",
+            "dataType": "string",
+            "expression": "FORMAT(dates[date_day], \"mmm yyyy\", \"en-US\")",
+            "sortByColumn": "year_month",
+            "summarizeBy": "none"
           }
         ],
         "description": "One row per calendar day in gold. The date table for Power BI.",
@@ -866,6 +1803,640 @@
           {
             "name": "OssieAIContext",
             "value": "{\"synonyms\": [\"product sales\"]}"
+          }
+        ]
+      },
+      {
+        "name": "month_comparison",
+        "description": "Row names of the month comparison table. Layout only: no data, no formulas.",
+        "columns": [
+          {
+            "name": "Metric",
+            "dataType": "string",
+            "sourceColumn": "Metric",
+            "sortByColumn": "Position"
+          },
+          {
+            "name": "Position",
+            "dataType": "int64",
+            "sourceColumn": "Position",
+            "isHidden": true,
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "month_comparison",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "#table(type table [Metric = text, Position = Int64.Type], {{\"Month\", 0}, {\"Sessions\", 1}, {\"Purchases\", 2}, {\"Revenue\", 3}, {\"Conversion rate\", 4}, {\"Bounce rate\", 5}})"
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Previous month",
+            "description": "Text for the Previous month column of the month comparison table.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN SWITCH(",
+              "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Month\", month_before,",
+              "    \"Sessions\", IF(ISBLANK([sessions_previous_month]), \"\", FORMAT([sessions_previous_month], \"#,0\")),",
+              "    \"Purchases\", IF(ISBLANK([purchases_previous_month]), \"\", FORMAT([purchases_previous_month], \"#,0\")),",
+              "    \"Revenue\", IF(ISBLANK([revenue_previous_month]), \"\", FORMAT([revenue_previous_month], \"$#,0\")),",
+              "    \"Conversion rate\", IF(ISBLANK([conversion_rate_previous_month]), \"\", FORMAT([conversion_rate_previous_month], \"0.00%\")),",
+              "    \"Bounce rate\", IF(ISBLANK([bounce_rate_previous_month]), \"\", FORMAT([bounce_rate_previous_month], \"0.0%\")),",
+              "    \"\"",
+              ")"
+            ]
+          },
+          {
+            "name": "This month",
+            "description": "Text for the This month column of the month comparison table.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN SWITCH(",
+              "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Month\", this_month,",
+              "    \"Sessions\", IF(ISBLANK([sessions_this_month]), \"\", FORMAT([sessions_this_month], \"#,0\")),",
+              "    \"Purchases\", IF(ISBLANK([purchases_this_month]), \"\", FORMAT([purchases_this_month], \"#,0\")),",
+              "    \"Revenue\", IF(ISBLANK([revenue_this_month]), \"\", FORMAT([revenue_this_month], \"$#,0\")),",
+              "    \"Conversion rate\", IF(ISBLANK([conversion_rate_this_month]), \"\", FORMAT([conversion_rate_this_month], \"0.00%\")),",
+              "    \"Bounce rate\", IF(ISBLANK([bounce_rate_this_month]), \"\", FORMAT([bounce_rate_this_month], \"0.0%\")),",
+              "    \"\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Change",
+            "description": "Text for the Change column of the month comparison table.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN SWITCH(",
+              "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Month\", \"\",",
+              "    \"Sessions\", [Sessions vs month before],",
+              "    \"Purchases\", [Purchases vs month before],",
+              "    \"Revenue\", [Revenue vs month before],",
+              "    \"Conversion rate\", [Conversion rate vs month before],",
+              "    \"Bounce rate\", [Bounce rate vs month before],",
+              "    \"\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Change color",
+            "description": "Colour of the Change column: better or worse, as under the headline numbers.",
+            "expression": [
+              "SWITCH(",
+              "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Sessions\", [Sessions change color],",
+              "    \"Purchases\", [Purchases change color],",
+              "    \"Revenue\", [Revenue change color],",
+              "    \"Conversion rate\", [Conversion rate change color],",
+              "    \"Bounce rate\", [Bounce rate change color],",
+              "    \"#5E6C72\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Comparison title",
+            "description": "Title of the month comparison table: the two months, or the one missing.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN \"Month comparison: \" & this_month & IF(ISBLANK([sessions_previous_month]), \" (no data for \" & month_before & \")\", \" vs \" & month_before)"
+            ]
+          },
+          {
+            "name": "Header text",
+            "description": "Header of the Overview page: the shop, and the month picked with the month before it. With more months it names the first and the last one, because the cards add them up.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "VAR months = IF(HASONEVALUE(dates[year_month]), this_month & IF(ISBLANK([sessions_previous_month]), \" (no data for \" & month_before & \")\", \" vs \" & month_before), [Months shown])",
+              "RETURN \"Google Merchandise Store  ·  \" & months"
+            ]
+          },
+          {
+            "name": "Daily sessions title",
+            "description": "Title of the daily sessions chart. Says which line is which month.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN \"Daily sessions: \" & this_month & \" (solid)\" & IF(ISBLANK([sessions_previous_month]), \"\", \" and \" & month_before & \" (dashed)\")"
+            ]
+          },
+          {
+            "name": "Daily revenue title",
+            "description": "Title of the daily revenue chart. Says which line is which month.",
+            "expression": [
+              "VAR last_day = CALCULATE(MAX(dates[date_day]), REMOVEFILTERS(dates[day_of_month]))",
+              "VAR this_month = FORMAT(last_day, \"mmmm yyyy\")",
+              "VAR month_before = FORMAT(EOMONTH(last_day, -1), \"mmmm yyyy\")",
+              "RETURN \"Daily revenue: \" & this_month & \" (solid)\" & IF(ISBLANK([sessions_previous_month]), \"\", \" and \" & month_before & \" (dashed)\")"
+            ]
+          },
+          {
+            "name": "Sessions vs month before",
+            "description": "Text under the Sessions headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [sessions_change] > 0, \"▲ \", [sessions_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([sessions_change]), \"\", arrow & FORMAT(ABS([sessions_change]), \"0.0%\"))"
+            ]
+          },
+          {
+            "name": "Sessions change color",
+            "description": "Colour of the text under the Sessions headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [sessions_change] > 0, \"#2E7D32\", [sessions_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Sessions change for one month",
+            "description": "The Sessions change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Sessions vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Purchases vs month before",
+            "description": "Text under the Purchases headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [purchases_change] > 0, \"▲ \", [purchases_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([purchases_change]), \"\", arrow & FORMAT(ABS([purchases_change]), \"0.0%\"))"
+            ]
+          },
+          {
+            "name": "Purchases change color",
+            "description": "Colour of the text under the Purchases headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [purchases_change] > 0, \"#2E7D32\", [purchases_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Purchases change for one month",
+            "description": "The Purchases change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Purchases vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Revenue vs month before",
+            "description": "Text under the Revenue headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [revenue_change] > 0, \"▲ \", [revenue_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([revenue_change]), \"\", arrow & FORMAT(ABS([revenue_change]), \"0.0%\"))"
+            ]
+          },
+          {
+            "name": "Revenue change color",
+            "description": "Colour of the text under the Revenue headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [revenue_change] > 0, \"#2E7D32\", [revenue_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Revenue change for one month",
+            "description": "The Revenue change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Revenue vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Conversion rate vs month before",
+            "description": "Text under the Conversion rate headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [conversion_rate_change] > 0, \"▲ \", [conversion_rate_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([conversion_rate_change]), \"\", arrow & FORMAT(ABS([conversion_rate_change]) * 100, \"0.00\") & \" pts\")"
+            ]
+          },
+          {
+            "name": "Conversion rate change color",
+            "description": "Colour of the text under the Conversion rate headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [conversion_rate_change] > 0, \"#2E7D32\", [conversion_rate_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Conversion rate change for one month",
+            "description": "The Conversion rate change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Conversion rate vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Bounce rate vs month before",
+            "description": "Text under the Bounce rate headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [bounce_rate_change] > 0, \"▲ \", [bounce_rate_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([bounce_rate_change]), \"\", arrow & FORMAT(ABS([bounce_rate_change]) * 100, \"0.0\") & \" pts\")"
+            ]
+          },
+          {
+            "name": "Bounce rate change color",
+            "description": "Colour of the text under the Bounce rate headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [bounce_rate_change] > 0, \"#C62828\", [bounce_rate_change] < 0, \"#2E7D32\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Bounce rate change for one month",
+            "description": "The Bounce rate change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Bounce rate vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Users vs month before",
+            "description": "Text under the Users headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [users_change] > 0, \"▲ \", [users_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([users_change]), \"\", arrow & FORMAT(ABS([users_change]), \"0.0%\"))"
+            ]
+          },
+          {
+            "name": "Users change color",
+            "description": "Colour of the text under the Users headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [users_change] > 0, \"#2E7D32\", [users_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Users change for one month",
+            "description": "The Users change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Users vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Average order value vs month before",
+            "description": "Text under the Average order value headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [average_order_value_change] > 0, \"▲ \", [average_order_value_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([average_order_value_change]), \"\", arrow & FORMAT(ABS([average_order_value_change]), \"0.0%\"))"
+            ]
+          },
+          {
+            "name": "Average order value change color",
+            "description": "Colour of the text under the Average order value headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [average_order_value_change] > 0, \"#2E7D32\", [average_order_value_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Average order value change for one month",
+            "description": "The Average order value change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Average order value vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Drop after product view vs month before",
+            "description": "Text under the Drop after product view headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [drop_after_product_view_change] > 0, \"▲ \", [drop_after_product_view_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([drop_after_product_view_change]), \"\", arrow & FORMAT(ABS([drop_after_product_view_change]) * 100, \"0.0\") & \" pts\")"
+            ]
+          },
+          {
+            "name": "Drop after product view change color",
+            "description": "Colour of the text under the Drop after product view headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [drop_after_product_view_change] > 0, \"#C62828\", [drop_after_product_view_change] < 0, \"#2E7D32\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Drop after product view change for one month",
+            "description": "The Drop after product view change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Drop after product view vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Drop after cart vs month before",
+            "description": "Text under the Drop after cart headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [drop_after_cart_change] > 0, \"▲ \", [drop_after_cart_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([drop_after_cart_change]), \"\", arrow & FORMAT(ABS([drop_after_cart_change]) * 100, \"0.0\") & \" pts\")"
+            ]
+          },
+          {
+            "name": "Drop after cart change color",
+            "description": "Colour of the text under the Drop after cart headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [drop_after_cart_change] > 0, \"#C62828\", [drop_after_cart_change] < 0, \"#2E7D32\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Drop after cart change for one month",
+            "description": "The Drop after cart change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Drop after cart vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Drop after checkout vs month before",
+            "description": "Text under the Drop after checkout headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [drop_after_checkout_change] > 0, \"▲ \", [drop_after_checkout_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([drop_after_checkout_change]), \"\", arrow & FORMAT(ABS([drop_after_checkout_change]) * 100, \"0.0\") & \" pts\")"
+            ]
+          },
+          {
+            "name": "Drop after checkout change color",
+            "description": "Colour of the text under the Drop after checkout headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [drop_after_checkout_change] > 0, \"#C62828\", [drop_after_checkout_change] < 0, \"#2E7D32\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Drop after checkout change for one month",
+            "description": "The Drop after checkout change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Drop after checkout vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Cart abandonment vs month before",
+            "description": "Text under the Cart abandonment headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [cart_abandonment_change] > 0, \"▲ \", [cart_abandonment_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([cart_abandonment_change]), \"\", arrow & FORMAT(ABS([cart_abandonment_change]) * 100, \"0.0\") & \" pts\")"
+            ]
+          },
+          {
+            "name": "Cart abandonment change color",
+            "description": "Colour of the text under the Cart abandonment headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [cart_abandonment_change] > 0, \"#C62828\", [cart_abandonment_change] < 0, \"#2E7D32\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Cart abandonment change for one month",
+            "description": "The Cart abandonment change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Cart abandonment vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Product revenue vs month before",
+            "description": "Text under the Product revenue headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [product_revenue_change] > 0, \"▲ \", [product_revenue_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([product_revenue_change]), \"\", arrow & FORMAT(ABS([product_revenue_change]), \"0.0%\"))"
+            ]
+          },
+          {
+            "name": "Product revenue change color",
+            "description": "Colour of the text under the Product revenue headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [product_revenue_change] > 0, \"#2E7D32\", [product_revenue_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Product revenue change for one month",
+            "description": "The Product revenue change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Product revenue vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Units sold vs month before",
+            "description": "Text under the Units sold headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [units_sold_change] > 0, \"▲ \", [units_sold_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([units_sold_change]), \"\", arrow & FORMAT(ABS([units_sold_change]), \"0.0%\"))"
+            ]
+          },
+          {
+            "name": "Units sold change color",
+            "description": "Colour of the text under the Units sold headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [units_sold_change] > 0, \"#2E7D32\", [units_sold_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Units sold change for one month",
+            "description": "The Units sold change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Units sold vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Product page views vs month before",
+            "description": "Text under the Product page views headline number.",
+            "expression": [
+              "VAR arrow = SWITCH(TRUE(), [product_views_change] > 0, \"▲ \", [product_views_change] < 0, \"▼ \", \"\")",
+              "RETURN IF(ISBLANK([product_views_change]), \"\", arrow & FORMAT(ABS([product_views_change]), \"0.0%\"))"
+            ]
+          },
+          {
+            "name": "Product page views change color",
+            "description": "Colour of the text under the Product page views headline number: better or worse.",
+            "expression": [
+              "SWITCH(TRUE(), [product_views_change] > 0, \"#2E7D32\", [product_views_change] < 0, \"#C62828\", \"#5E6C72\")"
+            ]
+          },
+          {
+            "name": "Product page views change for one month",
+            "description": "The Product page views change, only when one month is picked in the month filter.",
+            "expression": [
+              "IF(HASONEVALUE(dates[year_month]), [Product page views vs month before], \"\")"
+            ]
+          },
+          {
+            "name": "Months shown",
+            "description": "The months on the page: the month picked, or the first and last month loaded.",
+            "expression": [
+              "VAR first_month = FORMAT(MIN(dates[date_day]), \"mmmm yyyy\")",
+              "VAR last_month = FORMAT(MAX(dates[date_day]), \"mmmm yyyy\")",
+              "RETURN IF(first_month = last_month, first_month, first_month & \" to \" & last_month)"
+            ]
+          },
+          {
+            "name": "Acquisition headline",
+            "description": "Headline of the Acquisition page: the channel with the most sessions and with the most revenue.",
+            "expression": [
+              "VAR by_sessions = MAXX(TOPN(1, VALUES(channels[channel_grouping]), [sessions_count]), channels[channel_grouping])",
+              "VAR by_revenue = MAXX(TOPN(1, VALUES(channels[channel_grouping]), [revenue]), channels[channel_grouping])",
+              "RETURN SWITCH(",
+              "    TRUE(),",
+              "    ISBLANK([sessions_count]), \"No sessions for these filters\",",
+              "    HASONEVALUE(channels[channel_grouping]), by_sessions & \" only\",",
+              "    [revenue] = 0, by_sessions & \" brings the most sessions, but no channel has revenue\",",
+              "    by_sessions = by_revenue, by_sessions & \" brings the most sessions and revenue\",",
+              "    by_sessions & \" brings the most sessions, \" & by_revenue & \" the most revenue\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Conversion rate shown",
+            "description": "The conversion_rate metric in the conversion rate chart. Empty for a source with fewer than 100 sessions, but never for the biggest source.",
+            "expression": [
+              "VAR enough = MIN(100, MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]))",
+              "RETURN IF(NOT (ISINSCOPE(channels[traffic_source]) && [sessions_count] < enough), [conversion_rate])"
+            ],
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Sessions shown",
+            "description": "The sessions_count metric in the conversion rate chart. Empty for a source with fewer than 100 sessions, but never for the biggest source.",
+            "expression": [
+              "VAR enough = MIN(100, MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]))",
+              "RETURN IF(NOT (ISINSCOPE(channels[traffic_source]) && [sessions_count] < enough), [sessions_count])"
+            ],
+            "formatString": "#,0"
+          },
+          {
+            "name": "Channel color sessions_count",
+            "description": "Bar colour by channel, or by source after drilling down: orange for the highest sessions_count, teal for the rest.",
+            "expression": [
+              "VAR highest = IF(",
+              "    ISINSCOPE(channels[traffic_source]),",
+              "    MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]),",
+              "    MAXX(ALLSELECTED(channels[channel_grouping]), [sessions_count])",
+              ")",
+              "VAR color = IF([sessions_count] = highest, \"#FFA62B\", \"#16697B\")",
+              "RETURN IF(NOT ISBLANK([sessions_count]), color)"
+            ]
+          },
+          {
+            "name": "Channel color revenue",
+            "description": "Bar colour by channel, or by source after drilling down: orange for the highest revenue, teal for the rest.",
+            "expression": [
+              "VAR highest = IF(",
+              "    ISINSCOPE(channels[traffic_source]),",
+              "    MAXX(ALLSELECTED(channels[traffic_source]), [revenue]),",
+              "    MAXX(ALLSELECTED(channels[channel_grouping]), [revenue])",
+              ")",
+              "VAR color = IF([revenue] = highest, \"#FFA62B\", \"#16697B\")",
+              "RETURN IF(NOT ISBLANK([revenue]), color)"
+            ]
+          },
+          {
+            "name": "Channel color conversion_rate",
+            "description": "Bar colour by channel, or by source after drilling down: orange for the highest conversion_rate, teal for the rest.",
+            "expression": [
+              "VAR enough = MIN(100, MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]))",
+              "VAR highest = IF(",
+              "    ISINSCOPE(channels[traffic_source]),",
+              "    MAXX(FILTER(ALLSELECTED(channels[traffic_source]), [sessions_count] >= enough), [conversion_rate]),",
+              "    MAXX(ALLSELECTED(channels[channel_grouping]), [conversion_rate])",
+              ")",
+              "VAR color = IF([conversion_rate] = highest, \"#FFA62B\", \"#16697B\")",
+              "RETURN IF(NOT ISBLANK([Conversion rate shown]), color)"
+            ]
+          },
+          {
+            "name": "Funnel headline",
+            "description": "Headline of the Funnel page: the step after which the largest share of sessions stops.",
+            "expression": [
+              "VAR after_view = [drop_after_product_view]",
+              "VAR after_cart = [drop_after_cart]",
+              "VAR after_checkout = [drop_after_checkout]",
+              "VAR biggest = MAX(MAX(after_view, after_cart), after_checkout)",
+              "RETURN SWITCH(",
+              "    TRUE(),",
+              "    ISBLANK(after_view), \"No product views for these filters\",",
+              "    after_view = biggest, \"The biggest drop is after the product view: \" & FORMAT(biggest, \"0%\") & \" do not add to cart\",",
+              "    after_cart = biggest, \"The biggest drop is after add to cart: \" & FORMAT(biggest, \"0%\") & \" do not start checkout\",",
+              "    \"The biggest drop is after checkout: \" & FORMAT(biggest, \"0%\") & \" do not buy\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Products headline",
+            "description": "Headline of the Products page: the category with the most product revenue, and its share.",
+            "expression": [
+              "VAR best = MAXX(TOPN(1, VALUES(products[product_category]), [product_revenue]), products[product_category])",
+              "VAR best_revenue = MAXX(VALUES(products[product_category]), [product_revenue])",
+              "RETURN SWITCH(",
+              "    TRUE(),",
+              "    ISBLANK([product_views_count]), \"No products for these filters\",",
+              "    [product_revenue] = 0, \"No product was sold\",",
+              "    HASONEVALUE(products[product_category]), best & \" only\",",
+              "    best & \" earns the most: \" & FORMAT(best_revenue / [product_revenue], \"0%\") & \" of product revenue\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Category color",
+            "description": "Bar colour by category, or by product after drilling down: orange for the highest product revenue, teal for the rest.",
+            "expression": [
+              "VAR highest = IF(",
+              "    ISINSCOPE(products[product_group]),",
+              "    MAXX(ALLSELECTED(products[product_group]), [product_revenue]),",
+              "    MAXX(ALLSELECTED(products[product_category]), [product_revenue])",
+              ")",
+              "VAR color = IF([product_revenue] = highest, \"#FFA62B\", \"#16697B\")",
+              "RETURN IF(NOT ISBLANK([product_revenue]), color)"
+            ]
+          },
+          {
+            "name": "Views without a sale",
+            "description": "Product page views of one product, only if it was viewed and never bought in the months shown.",
+            "expression": [
+              "IF([product_views_count] > 0 && [units_sold_count] = 0 && SELECTEDVALUE(products[product_group]) <> \"Unknown\", [product_views_count])"
+            ]
+          },
+          {
+            "name": "Adds to cart without a sale",
+            "description": "Adds to cart of one product, only if it was viewed and never bought in the months shown.",
+            "expression": [
+              "IF([product_views_count] > 0 && [units_sold_count] = 0 && SELECTEDVALUE(products[product_group]) <> \"Unknown\", [cart_adds_count])"
+            ]
+          },
+          {
+            "name": "Products without a sale",
+            "description": "Number of products, all sizes and colour codes together, that were viewed and never bought.",
+            "expression": [
+              "SUMX(VALUES(products[product_group]), IF([product_views_count] > 0 && [units_sold_count] = 0 && SELECTEDVALUE(products[product_group]) <> \"Unknown\", 1, 0))"
+            ]
+          },
+          {
+            "name": "Audience headline",
+            "description": "Headline of the Audience page: the device with the highest and with the lowest conversion rate.",
+            "expression": [
+              "VAR used = FILTER(VALUES(devices[device_category]), [sessions_count] > 0)",
+              "VAR best = MAXX(TOPN(1, used, [conversion_rate], DESC), devices[device_category])",
+              "VAR lowest = MAXX(TOPN(1, used, [conversion_rate], ASC), devices[device_category])",
+              "VAR best_name = UPPER(LEFT(best, 1)) & MID(best, 2, 50)",
+              "RETURN SWITCH(",
+              "    TRUE(),",
+              "    ISEMPTY(used), \"No sessions for these filters\",",
+              "    [conversion_rate] = 0, \"No session led to a purchase\",",
+              "    best = lowest, best_name & \" only: \" & FORMAT([conversion_rate], \"0.00%\") & \" of sessions buy\",",
+              "    best_name & \" converts best: \" & FORMAT(MAXX(used, [conversion_rate]), \"0.00%\") & \" of sessions buy, against \" & FORMAT(MINX(used, [conversion_rate]), \"0.00%\") & \" on \" & lowest",
+              ")"
+            ]
+          },
+          {
+            "name": "Device color bounce_rate",
+            "description": "Bar colour by device: orange for the highest bounce_rate, teal for the rest.",
+            "expression": [
+              "VAR highest = MAXX(ALLSELECTED(devices[device_category]), [bounce_rate])",
+              "RETURN IF([bounce_rate] = highest, \"#FFA62B\", \"#16697B\")"
+            ]
+          },
+          {
+            "name": "Device color conversion_rate",
+            "description": "Bar colour by device: orange for the highest conversion_rate, teal for the rest.",
+            "expression": [
+              "VAR highest = MAXX(ALLSELECTED(devices[device_category]), [conversion_rate])",
+              "RETURN IF([conversion_rate] = highest, \"#FFA62B\", \"#16697B\")"
+            ]
           }
         ]
       }

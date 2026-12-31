@@ -211,7 +211,22 @@ accepted) and a card showed 42. SQL and DAX agree.
 2016. The totals and the values for each of the 7 channels in Power BI Desktop
 equal the SQL results.
 
+**Result (2026-12-30), month comparison.** Purchases and the month-by-month
+metrics were added to the Ossie model in SQL and DAX. With December split into
+two pretend months, the DAX equals SQL on Postgres, with and without a device
+filter.
+
+**Result (2026-12-31), five report pages.** With December 2016 to March 2017 in
+`serving`, the DAX behind every page equals SQL on Postgres, for all months together
+and for each month. One known difference: Power BI stores the average order value with
+4 decimals, so its change can differ in the last digit.
+
 **Trade-offs and follow-ups.**
+- A table visual cannot put measures on rows, so `build_powerbi.py` adds a small
+  `month_comparison` table with the row names and formatted text. The metric
+  formulas stay in the YAML, and a test checks that.
+- The month comparison SQL always compares the two latest loaded months. The DAX
+  also follows the month filter in the report.
 - Week 1 published silver. Since 28 December 2026 the model lists seven gold
   tables, and `publish_serving.py` copies exactly the columns listed there.
 - Power BI logs in as the `ducklake` owner. Before anything beyond a laptop,
