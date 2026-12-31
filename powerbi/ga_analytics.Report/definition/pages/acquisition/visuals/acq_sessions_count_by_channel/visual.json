@@ -5,7 +5,7 @@
     "x": 28,
     "y": 220,
     "z": 12000,
-    "height": 238,
+    "height": 264,
     "width": 400,
     "tabOrder": 12000
   },
@@ -30,6 +30,21 @@
               "nativeQueryRef": "Channel",
               "displayName": "Channel",
               "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "channels"
+                    }
+                  },
+                  "Property": "traffic_source"
+                }
+              },
+              "queryRef": "channels.traffic_source",
+              "nativeQueryRef": "Source",
+              "displayName": "Source"
             }
           ]
         },
@@ -119,7 +134,7 @@
             "maxMarginFactor": {
               "expr": {
                 "Literal": {
-                  "Value": "35L"
+                  "Value": "45L"
                 }
               }
             }
@@ -238,7 +253,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Sessions by channel'"
+                  "Value": "'Sessions by channel and source'"
                 }
               }
             },
@@ -341,7 +356,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bar chart: sessions by channel, in the order of most sessions'"
+                  "Value": "'Bar chart: sessions by channel, in the order of most sessions. Drill down on a channel shows its sources'"
                 }
               }
             }
@@ -361,7 +376,7 @@
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "2D"
                 }
               }
             },
@@ -381,8 +396,47 @@
             }
           }
         }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Right-click a bar: Drill down to sources, Drill up to go back'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "ThemeDataColor": {
+                      "ColorId": 4,
+                      "Percent": 0
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            }
+          }
+        }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": false
   }
 }

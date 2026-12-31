@@ -5,7 +5,7 @@
     "x": 852,
     "y": 220,
     "z": 14000,
-    "height": 238,
+    "height": 264,
     "width": 400,
     "tabOrder": 14000
   },
@@ -30,6 +30,21 @@
               "nativeQueryRef": "Channel",
               "displayName": "Channel",
               "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "channels"
+                    }
+                  },
+                  "Property": "traffic_source"
+                }
+              },
+              "queryRef": "channels.traffic_source",
+              "nativeQueryRef": "Source",
+              "displayName": "Source"
             }
           ]
         },
@@ -40,13 +55,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "sessions"
+                      "Entity": "month_comparison"
                     }
                   },
-                  "Property": "conversion_rate"
+                  "Property": "Conversion rate shown"
                 }
               },
-              "queryRef": "sessions.conversion_rate",
+              "queryRef": "month_comparison.Conversion rate shown",
               "nativeQueryRef": "Conversion rate",
               "displayName": "Conversion rate"
             }
@@ -59,13 +74,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "sessions"
+                      "Entity": "month_comparison"
                     }
                   },
-                  "Property": "sessions_count"
+                  "Property": "Sessions shown"
                 }
               },
-              "queryRef": "sessions.sessions_count",
+              "queryRef": "month_comparison.Sessions shown",
               "nativeQueryRef": "Sessions",
               "displayName": "Sessions"
             }
@@ -79,10 +94,10 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "sessions"
+                    "Entity": "month_comparison"
                   }
                 },
-                "Property": "sessions_count"
+                "Property": "Sessions shown"
               }
             },
             "direction": "Descending"
@@ -138,7 +153,7 @@
             "maxMarginFactor": {
               "expr": {
                 "Literal": {
-                  "Value": "35L"
+                  "Value": "45L"
                 }
               }
             }
@@ -257,7 +272,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Conversion rate by channel'"
+                  "Value": "'Conversion rate by channel and source'"
                 }
               }
             },
@@ -360,7 +375,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bar chart: conversion rate by channel, in the order of most sessions'"
+                  "Value": "'Bar chart: conversion rate by channel, in the order of most sessions. Drill down on a channel shows its sources'"
                 }
               }
             }
@@ -380,7 +395,7 @@
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "2D"
                 }
               }
             },
@@ -400,8 +415,47 @@
             }
           }
         }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Drill down shows only sources with 100 or more sessions'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "ThemeDataColor": {
+                      "ColorId": 4,
+                      "Percent": 0
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            }
+          }
+        }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": false
   }
 }

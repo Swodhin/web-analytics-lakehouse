@@ -2282,27 +2282,61 @@
             ]
           },
           {
-            "name": "Channel color sessions_count",
-            "description": "Bar colour by channel: orange for the highest sessions_count, teal for the rest.",
+            "name": "Conversion rate shown",
+            "description": "The conversion_rate metric in the conversion rate chart. Empty for a source with fewer than 100 sessions, but never for the biggest source.",
             "expression": [
-              "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [sessions_count])",
-              "RETURN IF([sessions_count] = highest, \"#FFA62B\", \"#16697B\")"
+              "VAR enough = MIN(100, MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]))",
+              "RETURN IF(NOT (ISINSCOPE(channels[traffic_source]) && [sessions_count] < enough), [conversion_rate])"
+            ],
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Sessions shown",
+            "description": "The sessions_count metric in the conversion rate chart. Empty for a source with fewer than 100 sessions, but never for the biggest source.",
+            "expression": [
+              "VAR enough = MIN(100, MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]))",
+              "RETURN IF(NOT (ISINSCOPE(channels[traffic_source]) && [sessions_count] < enough), [sessions_count])"
+            ],
+            "formatString": "#,0"
+          },
+          {
+            "name": "Channel color sessions_count",
+            "description": "Bar colour by channel, or by source after drilling down: orange for the highest sessions_count, teal for the rest.",
+            "expression": [
+              "VAR highest = IF(",
+              "    ISINSCOPE(channels[traffic_source]),",
+              "    MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]),",
+              "    MAXX(ALLSELECTED(channels[channel_grouping]), [sessions_count])",
+              ")",
+              "VAR color = IF([sessions_count] = highest, \"#FFA62B\", \"#16697B\")",
+              "RETURN IF(NOT ISBLANK([sessions_count]), color)"
             ]
           },
           {
             "name": "Channel color revenue",
-            "description": "Bar colour by channel: orange for the highest revenue, teal for the rest.",
+            "description": "Bar colour by channel, or by source after drilling down: orange for the highest revenue, teal for the rest.",
             "expression": [
-              "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [revenue])",
-              "RETURN IF([revenue] = highest, \"#FFA62B\", \"#16697B\")"
+              "VAR highest = IF(",
+              "    ISINSCOPE(channels[traffic_source]),",
+              "    MAXX(ALLSELECTED(channels[traffic_source]), [revenue]),",
+              "    MAXX(ALLSELECTED(channels[channel_grouping]), [revenue])",
+              ")",
+              "VAR color = IF([revenue] = highest, \"#FFA62B\", \"#16697B\")",
+              "RETURN IF(NOT ISBLANK([revenue]), color)"
             ]
           },
           {
             "name": "Channel color conversion_rate",
-            "description": "Bar colour by channel: orange for the highest conversion_rate, teal for the rest.",
+            "description": "Bar colour by channel, or by source after drilling down: orange for the highest conversion_rate, teal for the rest.",
             "expression": [
-              "VAR highest = MAXX(ALLSELECTED(channels[channel_grouping]), [conversion_rate])",
-              "RETURN IF([conversion_rate] = highest, \"#FFA62B\", \"#16697B\")"
+              "VAR enough = MIN(100, MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]))",
+              "VAR highest = IF(",
+              "    ISINSCOPE(channels[traffic_source]),",
+              "    MAXX(FILTER(ALLSELECTED(channels[traffic_source]), [sessions_count] >= enough), [conversion_rate]),",
+              "    MAXX(ALLSELECTED(channels[channel_grouping]), [conversion_rate])",
+              ")",
+              "VAR color = IF([conversion_rate] = highest, \"#FFA62B\", \"#16697B\")",
+              "RETURN IF(NOT ISBLANK([Conversion rate shown]), color)"
             ]
           },
           {
@@ -2346,7 +2380,8 @@
               "    MAXX(ALLSELECTED(products[product_group]), [product_revenue]),",
               "    MAXX(ALLSELECTED(products[product_category]), [product_revenue])",
               ")",
-              "RETURN IF([product_revenue] = highest, \"#FFA62B\", \"#16697B\")"
+              "VAR color = IF([product_revenue] = highest, \"#FFA62B\", \"#16697B\")",
+              "RETURN IF(NOT ISBLANK([product_revenue]), color)"
             ]
           },
           {

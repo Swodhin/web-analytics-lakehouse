@@ -133,6 +133,12 @@ filters. The orange bar is the highest one in each chart. The three charts list 
 channels in the same order, by sessions. Campaigns named `Unknown` (about 97% of
 sessions) are left out of the campaign table only.
 
+These three charts have a drill down: right-click a bar and choose **Drill down** to see
+the sources of that channel, and **Drill up** to go back. Only the chart that was clicked
+changes. After drilling down, the conversion rate chart shows only sources with 100 or
+more sessions (or the biggest source, when none has that many), because one purchase in
+two sessions would be a rate of 50%.
+
 The buttons at the top of every page change the page. The orange one is the page that is
 open. In Desktop, hold Ctrl while clicking them.
 

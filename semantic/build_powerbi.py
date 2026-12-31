@@ -58,6 +58,8 @@ SERVING_SCHEMA = "serving"
 DATE_TABLE = "dates"
 DATE_COLUMN = "date_day"
 MEASURE_FORMATS = {
+    "Conversion rate shown": "0.00%",
+    "Sessions shown": "#,0",
     "sessions_count": "#,0",
     "users": "#,0",
     "bounce_rate": "0.00%",
@@ -126,6 +128,12 @@ THEME = (
 _COLORS = json.loads(THEME.read_text(encoding="utf-8"))["dataColors"]
 # Bars on the Acquisition page: the highest one, and the rest.
 BAR_COLOR, TOP_BAR_COLOR = _COLORS[0], _COLORS[1]
+# One purchase in two sessions is a rate of 50%, so sources with fewer sessions than this are left
+# out when the conversion rate chart is drilled down.
+MIN_SOURCE_SESSIONS = 100
+ENOUGH_SESSIONS = (
+    f"VAR enough = MIN({MIN_SOURCE_SESSIONS}, MAXX(ALLSELECTED(channels[traffic_source]), [sessions_count]))"
+)
 SAME_COLOR, BETTER_COLOR, WORSE_COLOR = _COLORS[2], _COLORS[8], _COLORS[9]
 COMPARISON_COLUMNS = {
     "Previous month": "previous_month",
@@ -237,9 +245,31 @@ def headline_color(prefix: str) -> list[str]:
     return [f'SWITCH(TRUE(), {change} > 0, "{up}", {change} < 0, "{down}", "{SAME_COLOR}")']
 
 
+def bar_color(top: str, detail: str, metric: str, shown: str = "") -> list[str]:
+    """DAX for a bar chart with a drill down: orange for the highest bar of the level on screen.
+
+    `shown` is the measure in the chart when it leaves out small sources. No bar means no colour:
+    a colour alone would keep an empty row in the chart.
+    """
+    details, enough = f"ALLSELECTED({detail})", []
+    if shown:
+        enough = [ENOUGH_SESSIONS]
+        details = f"FILTER({details}, [sessions_count] >= enough)"
+    return [
+        *enough,
+        "VAR highest = IF(",
+        f"    ISINSCOPE({detail}),",
+        f"    MAXX({details}, [{metric}]),",
+        f"    MAXX(ALLSELECTED({top}), [{metric}])",
+        ")",
+        f'VAR color = IF([{metric}] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',
+        f"RETURN IF(NOT ISBLANK([{shown or metric}]), color)",
+    ]
+
+
 def acquisition_measures() -> dict[str, tuple[str, list[str]]]:
     """Name -> (description, DAX) of the texts and bar colours on the Acquisition page."""
-    channel = "channels[channel_grouping]"
+    channel, source = "channels[channel_grouping]", "channels[traffic_source]"
 
     def leader(metric: str) -> str:
         return f"MAXX(TOPN(1, VALUES({channel}), [{metric}]), {channel})"
@@ -269,13 +299,21 @@ def acquisition_measures() -> dict[str, tuple[str, list[str]]]:
             ],
         ),
     }
-    for metric in ("sessions_count", "revenue", "conversion_rate"):
-        texts[f"Channel color {metric}"] = (
-            f"Bar colour by channel: orange for the highest {metric}, teal for the rest.",
+    for name, metric in (("Conversion rate shown", "conversion_rate"), ("Sessions shown", "sessions_count")):
+        texts[name] = (
+            f"The {metric} metric in the conversion rate chart. Empty for a source with fewer than"
+            f" {MIN_SOURCE_SESSIONS} sessions, but never for the biggest source.",
             [
-                f"VAR highest = MAXX(ALLSELECTED({channel}), [{metric}])",
-                f'RETURN IF([{metric}] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',
+                ENOUGH_SESSIONS,
+                f"RETURN IF(NOT (ISINSCOPE({source}) && [sessions_count] < enough), [{metric}])",
             ],
+        )
+    for metric in ("sessions_count", "revenue", "conversion_rate"):
+        shown = "Conversion rate shown" if metric == "conversion_rate" else ""
+        texts[f"Channel color {metric}"] = (
+            f"Bar colour by channel, or by source after drilling down: orange for the highest {metric},"
+            " teal for the rest.",
+            bar_color(channel, source, metric, shown),
         )
     return texts
 
@@ -327,14 +365,7 @@ def product_measures() -> dict[str, tuple[str, list[str]]]:
         "Category color": (
             "Bar colour by category, or by product after drilling down: orange for the highest"
             " product revenue, teal for the rest.",
-            [
-                "VAR highest = IF(",
-                f"    ISINSCOPE({group}),",
-                f"    MAXX(ALLSELECTED({group}), [product_revenue]),",
-                f"    MAXX(ALLSELECTED({category}), [product_revenue])",
-                ")",
-                f'RETURN IF([product_revenue] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',
-            ],
+            bar_color(category, group, "product_revenue"),
         ),
         "Views without a sale": (
             "Product page views of one product, only if it was viewed and never bought in the months shown.",
@@ -475,10 +506,9 @@ def comparison_table() -> dict:
             ],
         }
     )
-    measures += [
-        {"name": name, "description": description, "expression": dax}
-        for name, (description, dax) in text_measures().items()
-    ]
+    for name, (description, dax) in text_measures().items():
+        number_format = {"formatString": MEASURE_FORMATS[name]} if name in MEASURE_FORMATS else {}
+        measures.append({"name": name, "description": description, "expression": dax} | number_format)
     return {
         "name": COMPARISON_TABLE,
         "description": "Row names of the month comparison table. Layout only: no data, no formulas.",
