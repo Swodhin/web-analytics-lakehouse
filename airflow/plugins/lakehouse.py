@@ -1,7 +1,7 @@
 """Shared settings for the project's DAGs.
 
 The DAG files stay thin (guide section 7): they only say WHAT runs and WHEN.
-The work itself is done by our tested Python code (ingestion/) and by dbt,
+The work itself is done by tested Python code (ingestion/, semantic/) and by dbt,
 run as commands with the pipeline's own Python environment, which the image
 installs at /opt/lakehouse-venv (airflow/Dockerfile).
 
@@ -27,7 +27,8 @@ DATA_DIR = f"{LAKEHOUSE_HOME}/data/synthetic"
 GA_SOURCE = os.environ.get("GA_SOURCE", "synthetic")
 
 # Assets: Airflow's "this table changed" signals. ingest_ga updates BRONZE
-# after each day it loads, and that starts the transform DAG.
+# after each day it loads, and that starts the transform DAG. transform updates
+# GOLD, and that starts the publish DAG.
 BRONZE = Asset(name="bronze_ga_sessions", uri="iceberg://bronze/ga/ga_sessions")
 SILVER = Asset(name="silver_ga", uri="ducklake://lake/silver")
 GOLD = Asset(name="gold_ga", uri="ducklake://lake/gold")

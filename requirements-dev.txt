@@ -14,4 +14,3 @@ pytest==9.2.0
 apache-ossie @ git+https://github.com/apache/ossie.git@0d83b6dcdb5e958756524e91cdc99176821d365f#subdirectory=python
 # Ossie -> Power BI converter (Microsoft). Tested against the SDK commit above.
 apache-ossie-microsoft @ git+https://github.com/apache/ossie-converters.git@59423f4b4996a7eda316721d0d3ccd2e032fb81d#subdirectory=microsoft
-sqlglot==30.41.0
