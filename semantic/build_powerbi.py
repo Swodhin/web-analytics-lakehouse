@@ -184,17 +184,12 @@ def source_tables(yaml_path: Path) -> dict[str, str]:
     return {d["name"]: d["source"].removeprefix(f"{SERVING_SCHEMA}.") for d in model["datasets"]}
 
 
-def comparison_value(prefix: str, suffix: str, number_format: str, points: int | None) -> str:
-    """DAX text of one cell, such as $119,400, +5.0% or -0.04 pts. Empty when the metric is blank."""
+def comparison_value(name: str, prefix: str, suffix: str, number_format: str) -> str:
+    """DAX text of one cell, such as $119,400 or ▲ 5.0%. Empty when the metric is blank."""
+    if suffix == "change":
+        return f"[{name} vs month before]"  # the same text as under the headline number
     metric = f"[{prefix}_{suffix}]"
-    if suffix != "change":
-        text = f'FORMAT({metric}, "{number_format}")'
-    elif points is None:
-        text = f'FORMAT({metric}, "+0.0%;-0.0%;0.0%")'
-    else:
-        digits = "0." + "0" * points
-        text = f'FORMAT({metric} * 100, "+{digits};-{digits};{digits}") & " pts"'
-    return f'IF(ISBLANK({metric}), "", {text})'
+    return f'IF(ISBLANK({metric}), "", FORMAT({metric}, "{number_format}"))'
 
 
 # DAX names of the two months. They follow the month filter in the report.
@@ -430,8 +425,8 @@ def comparison_table() -> dict:
                 f"    SELECTEDVALUE({COMPARISON_TABLE}[Metric]),",
                 f'    "Month", {month_row[suffix]},',
                 *[
-                    f'    "{name}", {comparison_value(prefix, suffix, fmt, points)},'
-                    for name, prefix, fmt, points in COMPARISON_ROWS
+                    f'    "{name}", {comparison_value(name, prefix, suffix, fmt)},'
+                    for name, prefix, fmt, _ in COMPARISON_ROWS
                 ],
                 '    ""',
                 ")",
@@ -439,6 +434,19 @@ def comparison_table() -> dict:
         }
         for column, suffix in COMPARISON_COLUMNS.items()
     ]
+    measures.append(
+        {
+            "name": "Change color",
+            "description": "Colour of the Change column: better or worse, as under the headline numbers.",
+            "expression": [
+                "SWITCH(",
+                f"    SELECTEDVALUE({COMPARISON_TABLE}[Metric]),",
+                *[f'    "{name}", [{name} change color],' for name, *_ in COMPARISON_ROWS],
+                f'    "{SAME_COLOR}"',
+                ")",
+            ],
+        }
+    )
     measures += [
         {"name": name, "description": description, "expression": dax}
         for name, (description, dax) in text_measures().items()

@@ -103,7 +103,8 @@ latest month when none is picked. The header, the chart titles and the table nam
 that month and the month before it.
 
 - **Change** (▲ or ▼): counts and money change in percent, rates in points (pts).
-  Green is better and red is worse. For bounce rate a fall is better.
+  Green is better and red is worse. For bounce rate a fall is better. The cards and the
+  table use the same measures for this.
 - **No month before:** when the month before is not loaded, as for December 2016,
   the header says so and every change is empty.
 - **Daily charts:** the solid line is the month shown, the dashed line the month

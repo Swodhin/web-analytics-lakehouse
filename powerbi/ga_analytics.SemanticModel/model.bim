@@ -1526,12 +1526,27 @@
               "RETURN SWITCH(",
               "    SELECTEDVALUE(month_comparison[Metric]),",
               "    \"Month\", \"\",",
-              "    \"Sessions\", IF(ISBLANK([sessions_change]), \"\", FORMAT([sessions_change], \"+0.0%;-0.0%;0.0%\")),",
-              "    \"Purchases\", IF(ISBLANK([purchases_change]), \"\", FORMAT([purchases_change], \"+0.0%;-0.0%;0.0%\")),",
-              "    \"Revenue\", IF(ISBLANK([revenue_change]), \"\", FORMAT([revenue_change], \"+0.0%;-0.0%;0.0%\")),",
-              "    \"Conversion rate\", IF(ISBLANK([conversion_rate_change]), \"\", FORMAT([conversion_rate_change] * 100, \"+0.00;-0.00;0.00\") & \" pts\"),",
-              "    \"Bounce rate\", IF(ISBLANK([bounce_rate_change]), \"\", FORMAT([bounce_rate_change] * 100, \"+0.0;-0.0;0.0\") & \" pts\"),",
+              "    \"Sessions\", [Sessions vs month before],",
+              "    \"Purchases\", [Purchases vs month before],",
+              "    \"Revenue\", [Revenue vs month before],",
+              "    \"Conversion rate\", [Conversion rate vs month before],",
+              "    \"Bounce rate\", [Bounce rate vs month before],",
               "    \"\"",
+              ")"
+            ]
+          },
+          {
+            "name": "Change color",
+            "description": "Colour of the Change column: better or worse, as under the headline numbers.",
+            "expression": [
+              "SWITCH(",
+              "    SELECTEDVALUE(month_comparison[Metric]),",
+              "    \"Sessions\", [Sessions change color],",
+              "    \"Purchases\", [Purchases change color],",
+              "    \"Revenue\", [Revenue change color],",
+              "    \"Conversion rate\", [Conversion rate change color],",
+              "    \"Bounce rate\", [Bounce rate change color],",
+              "    \"#5E6C72\"",
               ")"
             ]
           },
