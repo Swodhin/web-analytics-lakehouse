@@ -2,7 +2,7 @@
 
 The validator is a script in the apache/ossie repository, not part of a
 package, so this downloads it (and the JSON schema) once, from the same pinned
-commit as the `apache-ossie` SDK in requirements-dev.txt, into `.ossie/`
+commit as the `apache-ossie` SDK in requirements-pipeline.txt, into `.ossie/`
 (git-ignored). Then it runs it on semantic/ga_analytics.ossie.yaml.
 
 The Airflow image downloads both files when it is built (--download-only), so
@@ -22,7 +22,7 @@ import urllib.request
 
 from ingestion.settings import ROOT
 
-# Keep in step with the apache-ossie pin in requirements-dev.txt (ADR-009).
+# Keep in step with the apache-ossie pin in requirements-pipeline.txt (ADR-009).
 OSSIE_COMMIT = "0d83b6dcdb5e958756524e91cdc99176821d365f"
 RAW = f"https://raw.githubusercontent.com/apache/ossie/{OSSIE_COMMIT}"
 CACHE = ROOT / ".ossie" / OSSIE_COMMIT[:7]

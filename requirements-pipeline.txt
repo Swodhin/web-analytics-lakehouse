@@ -20,6 +20,9 @@ dbt-duckdb==1.12.0
 # Reads the real GA data from BigQuery (ingestion/bronze.py --source bigquery).
 google-cloud-bigquery==3.47.2
 
-# Used by the Apache Ossie validator, which the publish DAG runs.
+# The Apache Ossie validator, which the publish DAG runs, needs these three.
+# The SDK (spec 0.3.0.dev0) is not on PyPI yet, so it is pinned to one commit
+# (ADR-009). It is a zip link, because the Airflow image has no git.
+apache-ossie @ https://github.com/apache/ossie/archive/0d83b6dcdb5e958756524e91cdc99176821d365f.zip#subdirectory=python
 sqlglot==30.41.0
 jsonschema==4.26.0
