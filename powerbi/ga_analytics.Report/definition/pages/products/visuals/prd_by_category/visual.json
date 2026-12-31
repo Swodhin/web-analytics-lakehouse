@@ -30,6 +30,21 @@
               "nativeQueryRef": "Category",
               "displayName": "Category",
               "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "products"
+                    }
+                  },
+                  "Property": "product_group"
+                }
+              },
+              "queryRef": "products.product_group",
+              "nativeQueryRef": "Product",
+              "displayName": "Product"
             }
           ]
         },
@@ -119,7 +134,7 @@
             "maxMarginFactor": {
               "expr": {
                 "Literal": {
-                  "Value": "40L"
+                  "Value": "50L"
                 }
               }
             }
@@ -245,7 +260,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Product revenue by category'"
+                  "Value": "'Product revenue by category and product'"
                 }
               }
             },
@@ -348,7 +363,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bar chart: product revenue by category, highest first'"
+                  "Value": "'Bar chart: product revenue by category, highest first. Drill down on a category shows its products'"
                 }
               }
             }
@@ -388,8 +403,47 @@
             }
           }
         }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Right-click a bar: Drill down shows its products, Drill up goes back'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "ThemeDataColor": {
+                      "ColorId": 4,
+                      "Percent": 0
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            }
+          }
+        }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": false
   }
 }

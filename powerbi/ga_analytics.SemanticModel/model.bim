@@ -2339,9 +2339,13 @@
           },
           {
             "name": "Category color",
-            "description": "Bar colour by category: orange for the highest product revenue, teal for the rest.",
+            "description": "Bar colour by category, or by product after drilling down: orange for the highest product revenue, teal for the rest.",
             "expression": [
-              "VAR highest = MAXX(ALLSELECTED(products[product_category]), [product_revenue])",
+              "VAR highest = IF(",
+              "    ISINSCOPE(products[product_group]),",
+              "    MAXX(ALLSELECTED(products[product_group]), [product_revenue]),",
+              "    MAXX(ALLSELECTED(products[product_category]), [product_revenue])",
+              ")",
               "RETURN IF([product_revenue] = highest, \"#FFA62B\", \"#16697B\")"
             ]
           },

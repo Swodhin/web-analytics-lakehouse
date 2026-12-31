@@ -153,6 +153,10 @@ no device, country or channel. A product here is all its sizes and colour codes 
 another. Total product revenue is $80 lower than the revenue on the other pages, which
 comes from sessions; use it to compare products, not as the total of the shop.
 
+The category chart has a drill down: right-click a bar and choose **Drill down** to see
+the products of that category, and **Drill up** to go back. Only this chart changes, and
+the orange bar is then the highest product of the category.
+
 After `model.bim` changes, click **Refresh** once in Desktop. Until then the new table is empty.
 
 The orange line on top of each card, chart and table is an orange box behind it, named

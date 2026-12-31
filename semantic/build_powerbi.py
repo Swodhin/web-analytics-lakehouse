@@ -325,9 +325,14 @@ def product_measures() -> dict[str, tuple[str, list[str]]]:
             ],
         ),
         "Category color": (
-            "Bar colour by category: orange for the highest product revenue, teal for the rest.",
+            "Bar colour by category, or by product after drilling down: orange for the highest"
+            " product revenue, teal for the rest.",
             [
-                f"VAR highest = MAXX(ALLSELECTED({category}), [product_revenue])",
+                "VAR highest = IF(",
+                f"    ISINSCOPE({group}),",
+                f"    MAXX(ALLSELECTED({group}), [product_revenue]),",
+                f"    MAXX(ALLSELECTED({category}), [product_revenue])",
+                ")",
                 f'RETURN IF([product_revenue] = highest, "{TOP_BAR_COLOR}", "{BAR_COLOR}")',
             ],
         ),
