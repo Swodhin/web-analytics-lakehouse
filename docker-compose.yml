@@ -309,6 +309,43 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # The AI analyst's own read-only logins (ADR-013). Not part of `up`; run once:
+  #   docker compose run --rm agent-db-reader
+  #   docker compose run --rm agent-storage-reader
+  agent-db-reader:
+    image: postgres:17.12-alpine
+    profiles: [agent]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER}
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      DUCKLAKE_DB_USER: ${DUCKLAKE_DB_USER}
+      AGENT_DB_USER: ${AGENT_DB_USER:-agent_reader}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD:-}
+    volumes:
+      - ./docker/agent/create-db-reader.sh:/create-db-reader.sh:ro
+    entrypoint: ["/bin/sh", "/create-db-reader.sh"]
+    restart: "no"
+
+  agent-storage-reader:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    profiles: [agent]
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      BUCKET: ${S3_BUCKET_DUCKLAKE}
+      AGENT_S3_USER: ${AGENT_S3_USER:-agent-reader}
+      AGENT_S3_SECRET: ${AGENT_S3_SECRET:-}
+    volumes:
+      - ./docker/agent/create-storage-reader.sh:/create-storage-reader.sh:ro
+    entrypoint: ["/bin/sh", "/create-storage-reader.sh"]
+    restart: "no"
+
 volumes:
   postgres-data:
   minio-data:

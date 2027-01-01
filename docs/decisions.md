@@ -380,3 +380,31 @@ passed. Current data files: bronze sessions 121 to 4, load audit 128 to 1, silve
 and gold 175 to 17. Expired versions: 83 in bronze, 102 in the lake, all from 21 to
 24 December. Deleted files: 167 in bronze, 15 in the lake. Sessions (275,941),
 transactions (3,889) and revenue ($539,908.50) are the same in gold and in `serving`.
+
+## ADR-013: The AI analyst picks metrics, and code writes the SQL
+
+**Decision.** The model is `openai/gpt-oss-120b` on Groq, an open-weight model.
+Its name is a setting (`AGENT_MODEL`). It works through five MCP tools. For
+normal questions it names a metric, filters and dates, and `agent/compiler.py`
+builds the SQL from the Ossie formulas and joins.
+
+**Why.**
+- *Same numbers as Power BI.* No formula is in `agent/` or in the prompt. A test
+  changes a metric in a copy of the Ossie file and sees the answer change.
+- *Read-only is enforced by logins, not by the prompt.* `make agent-setup` creates
+  a database login that can only read the DuckLake catalog, and a storage login
+  that can only read files under `gold/`. DuckDB is also closed to other files,
+  and its settings are locked.
+- *No invented numbers.* Code compares every number and year in an answer with
+  the tool results. A wrong one is sent back once. If it stays wrong, the rows
+  are shown instead of the sentence. This check was added after the model wrote
+  "March 2027" for March 2017.
+- *A wrong name is an error, not a zero.* A filter value that is not in the data
+  gives an error with the closest values.
+
+**Trade-offs.** The number check does not catch a right number with a wrong
+explanation, so the dates and the SQL can always be shown. The database login can
+read the whole DuckLake catalog, so table names and small silver changes that
+DuckLake keeps there are readable with it; the tools do not offer them. The free Groq limit measured on 2027-01-01 is 100
+requests a day and 8,000 tokens a minute for each model. A question takes about
+two requests, so about 50 questions a day.

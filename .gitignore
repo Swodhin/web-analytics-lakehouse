@@ -274,3 +274,6 @@ Thumbs.db
 
 # Apache Ossie validator, downloaded by semantic/validate_ossie.py
 .ossie/
+
+# AI analyst: log of questions and answers
+agent/logs/

@@ -1,0 +1,4 @@
+# The AI analyst (agent/). DuckDB and sqlglot come from requirements-pipeline.txt.
+mcp==2.4.1
+# Client for any service with the OpenAI-style API: Groq now, Ollama also works.
+openai==3.77.0

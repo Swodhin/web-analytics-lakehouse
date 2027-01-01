@@ -3,6 +3,8 @@
 #
 # The pipeline's own packages (DuckDB, PyArrow, PyIceberg, dbt).
 -r requirements-pipeline.txt
+# The AI analyst (MCP tools and the language model client).
+-r requirements-agent.txt
 
 # quality tools
 ruff==0.17.8

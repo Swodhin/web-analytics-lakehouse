@@ -317,3 +317,30 @@ The guide asks us to record where AI-generated suggestions needed fixing.
 | DuckDB | Latest DuckDB (2.0) | Guide v3 requires 1.5.x, and a catalog created by 2.0 is refused by 1.5 | Pin `duckdb==1.5.5` everywhere |
 | Synthetic data | Copy midnight-crossing sessions whole to the next day | Revenue would be counted twice | Split hits and totals at midnight |
 | Bronze write | Install `pyiceberg[s3fs,pyarrow]` only | Writing a table partitioned by `month(date)` needs the `pyiceberg-core` extra ("pyiceberg_core needs to be installed") | Add the extra and pin `pyiceberg-core==0.10.1` |
+
+## AI analyst: ask the data in the terminal
+
+`agent/` answers questions about the gold tables in plain words. The language
+model only picks a metric, filters and dates. Code builds the SQL from the Ossie
+model, so an answer uses the same definitions as the Power BI report.
+
+| File | Does |
+|---|---|
+| `ossie.py` | reads metrics, fields, joins and synonyms from the Ossie file |
+| `compiler.py` | turns a metric, filters and dates into SQL |
+| `lake.py` | the read-only connection to gold, with a row limit and a time limit |
+| `sql_guard.py` | checks SQL the model writes itself: one SELECT, approved datasets and functions only |
+| `tools.py` | the five MCP tools: `list_metrics`, `describe_dataset`, `query_metric`, `run_readonly_sql`, `explain_result` |
+| `chat.py` | the conversation, and the check that every number comes from a tool |
+
+Set up once: put `GROQ_API_KEY` and the `AGENT_*` values from `.env.example` in
+`.env`, then run `make agent-setup`. Start it with `make chat`, or in PowerShell:
+
+```powershell
+.\.venv\Scripts\pip.exe install -r requirements-agent.txt
+.\.venv\Scripts\python.exe -m agent.chat
+```
+
+Type `sql` to see the last query and `exit` to stop. Every question is logged in
+`agent/logs/` (not in Git). Questions and query results go to Groq. Why each
+choice was made: [ADR-013](docs/decisions.md).

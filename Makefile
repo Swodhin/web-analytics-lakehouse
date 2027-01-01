@@ -6,7 +6,7 @@ VENV   ?= .venv
 BIN     = $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up down reset ps logs smoke sample bronze dbt-build spike serving ossie powerbi lint format test check
+.PHONY: help env install up down reset ps logs smoke sample bronze dbt-build spike serving ossie powerbi agent-setup chat lint format test check
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-10s %s\n", $$1, $$2}'
@@ -58,6 +58,13 @@ ossie: ## Validate semantic/ga_analytics.ossie.yaml with the Apache Ossie valida
 
 powerbi: ossie ## Regenerate the Power BI model (powerbi/) from the Ossie model
 	$(BIN)/python -m semantic.build_powerbi
+
+agent-setup: ## Create the AI analyst's read-only logins (database and storage)
+	docker compose run --rm agent-db-reader
+	docker compose run --rm agent-storage-reader
+
+chat: ## Ask the AI analyst questions in the terminal (needs GROQ_API_KEY in .env)
+	$(BIN)/python -m agent.chat
 
 lint: ## Check code style and common bugs
 	$(BIN)/ruff check .
