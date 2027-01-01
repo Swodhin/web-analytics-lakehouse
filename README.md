@@ -95,7 +95,7 @@ data volumes. `make help` lists every command.
 | `polaris-bootstrap` | runs once | Creates Polaris's tables in Postgres and the root login |
 | `polaris` | long-running | Iceberg REST catalog for the bronze layer |
 | `polaris-init` | runs once | Creates the `bronze` Iceberg catalog on `s3://bronze` |
-| `airflow-init` | runs once | Migrates the Airflow database, creates the admin user and the `bronze_writer` pool |
+| `airflow-init` | runs once | Migrates the Airflow database, creates the admin user and the `bronze_writer` and `lake_writer` pools |
 | `airflow-apiserver`, `-scheduler`, `-dag-processor`, `-triggerer` | long-running | Airflow 3, built from `airflow/Dockerfile` with the pipeline's packages ([ADR-010](docs/decisions.md)) |
 
 Every "runs once" job is safe to run again: it notices the work is already
@@ -179,13 +179,14 @@ Why each choice was made: [ADR-011](docs/decisions.md).
 
 ## Airflow: run the pipeline day by day
 
-Three DAGs, all paused when Airflow starts ([ADR-010](docs/decisions.md)):
+Four DAGs, all paused when Airflow starts ([ADR-010](docs/decisions.md)):
 
 | DAG | Starts | Does |
 |---|---|---|
 | `ingest_ga` | one run per day of data (Nov 2016 to Mar 2017) | `extract` writes that day's file, `load_bronze` replaces that date in bronze and checks the counts |
 | `transform` | each time `ingest_ga` loads a day (the `bronze_ga_sessions` asset) | builds silver, then gold, and runs their tests. Silver builds every day bronze has that silver does not. Gold does the same from silver, up to `gold_end_date` |
 | `publish` | each time `transform` builds gold (the `gold_ga` asset) | validates the Ossie model, checks that gold has every column it lists, then copies those tables to PostgreSQL (`serving`) for Power BI. If a check fails, the old tables stay |
+| `maintenance` | every Sunday at 00:00 UTC | merges small files, expires versions older than 7 days, then deletes files no version uses. Every step checks that no row changed ([ADR-012](docs/decisions.md)) |
 
 Try it with one week of the sample (PowerShell or any shell, from the repo folder):
 
@@ -205,6 +206,23 @@ toggles and **Trigger > Backfill**.
 
 A paused DAG does not remember updates. If `transform` or `publish` was paused
 while data was loaded, unpause it and trigger it once by hand.
+
+### Weekly maintenance and time travel
+
+Every load adds small files and a new version (snapshot) of the table. Old
+versions stay readable, which is called time travel. `maintenance` keeps the last
+7 days of versions and removes the rest. **Expired versions cannot be brought back.**
+
+To see the versions, and what a run would remove, without changing anything (PowerShell):
+
+```powershell
+.\.venv\Scripts\python.exe -m ingestion.time_travel
+.\.venv\Scripts\python.exe -m ingestion.maintenance expire bronze --dry-run
+.\.venv\Scripts\python.exe -m ingestion.maintenance clean lake --dry-run
+```
+
+Proof that time travel works in both formats, saved before the first cleanup:
+[docs/time-travel.md](docs/time-travel.md).
 
 ### Load real days from BigQuery
 
@@ -281,10 +299,11 @@ scripts/e2e_bronze_silver.sh  week-1 spike: sample -> bronze -> silver -> servin
 semantic/                 Ossie model (the only place metrics are defined) and its build scripts
 powerbi/                  Power BI project; its semantic model is generated from semantic/
 docs/decisions.md         decision log (why we chose what we chose)
+docs/time-travel.md       proof that old versions of the tables can be read
 .github/workflows/ci.yml  CI
 ```
 
-Coming next: the maintenance DAG, `agent/`, `web/`.
+Coming next: `agent/`, `web/`.
 
 ## Corrections to AI-assisted suggestions
 

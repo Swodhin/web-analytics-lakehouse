@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG
-from lakehouse import BRONZE, DBT, DEFAULT_ARGS, GOLD, LAKEHOUSE_HOME, SILVER
+from lakehouse import BRONZE, DBT, DEFAULT_ARGS, GOLD, LAKE_POOL, LAKEHOUSE_HOME, SILVER
 
 with DAG(
     dag_id="transform",
@@ -38,6 +38,7 @@ with DAG(
         cwd=f"{LAKEHOUSE_HOME}/dbt",
         bash_command=f"{DBT} build --profiles-dir . --select silver --indirect-selection buildable",
         append_env=True,
+        pool=LAKE_POOL,
         outlets=[SILVER],
     )
 
@@ -46,6 +47,7 @@ with DAG(
         cwd=f"{LAKEHOUSE_HOME}/dbt",
         bash_command=f"{DBT} build --profiles-dir . --select gold",
         append_env=True,
+        pool=LAKE_POOL,
         outlets=[GOLD],
     )
 

@@ -38,6 +38,9 @@ GOLD = Asset(name="gold_ga", uri="ducklake://lake/gold")
 # docker-compose.yml (airflow-init) creates it.
 BRONZE_POOL = "bronze_writer"
 
+# The same for the DuckLake tables: transform and maintenance take turns.
+LAKE_POOL = "lake_writer"
+
 log = logging.getLogger(__name__)
 
 

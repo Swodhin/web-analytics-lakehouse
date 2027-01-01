@@ -53,3 +53,43 @@ def iceberg_catalog(env: dict[str, str] | None = None):
             "header.X-Iceberg-Access-Delegation": "",
         },
     )
+
+
+def lake_connection(env: dict[str, str], *, read_only: bool = True):
+    """Open DuckDB in memory with the DuckLake (silver and gold) attached as `lake`.
+
+    MINIO_HOST and POSTGRES_HOST default to the laptop. Inside Docker (Airflow)
+    they are the service names, minio and postgres.
+    """
+    import duckdb
+
+    con = duckdb.connect()
+    for ext in ("ducklake", "postgres", "httpfs"):
+        con.install_extension(ext)
+        con.load_extension(ext)
+    con.execute(
+        """
+        CREATE SECRET minio (TYPE s3, KEY_ID ?, SECRET ?, REGION 'us-east-1',
+                             ENDPOINT ?, URL_STYLE 'path', USE_SSL false)
+        """,
+        [
+            env["MINIO_ROOT_USER"],
+            env["MINIO_ROOT_PASSWORD"],
+            f"{env.get('MINIO_HOST', 'localhost')}:{env.get('MINIO_API_PORT', '9000')}",
+        ],
+    )
+    bucket = env.get("S3_BUCKET_DUCKLAKE", "ducklake")
+    mode = ", READ_ONLY" if read_only else ""
+    con.execute(
+        f"ATTACH 'ducklake:postgres:{ducklake_postgres(env)}' AS lake (DATA_PATH 's3://{bucket}/'{mode})"
+    )
+    return con
+
+
+def ducklake_postgres(env: dict[str, str]) -> str:
+    """Connection text for the `ducklake` Postgres database."""
+    return (
+        f"dbname=ducklake host={env.get('POSTGRES_HOST', 'localhost')} "
+        f"port={env.get('POSTGRES_PORT', '5432')} "
+        f"user={env['DUCKLAKE_DB_USER']} password={env['DUCKLAKE_DB_PASSWORD']}"
+    )
