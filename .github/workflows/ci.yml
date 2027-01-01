@@ -8,7 +8,7 @@
 #   [x] secret scan     gitleaks (whole git history)
 #   [x] stack smoke     docker compose up + scripts/smoke_test.py
 #   [x] dbt build       on a small synthetic fixture   (stack job: scripts/e2e_bronze_silver.sh)
-#   [x] Airflow DAGs    import check + one ingest day + transform + publish (stack job)
+#   [x] Airflow DAGs    import check + one ingest day + transform + publish + maintenance (stack job)
 #   [x] Ossie           validation + converter run + drift check (semantic job)
 #   [ ] SQL/DAX parity  needs a DAX engine; checked by hand in Power BI Desktop for now
 name: CI
@@ -116,6 +116,8 @@ jobs:
         run: docker compose exec -T airflow-scheduler airflow dags test transform
       - name: Airflow publish checks the Ossie model and copies gold to serving
         run: docker compose exec -T airflow-scheduler airflow dags test publish
+      - name: Airflow maintenance merges, expires and cleans without changing a row
+        run: docker compose exec -T airflow-scheduler airflow dags test maintenance
       - name: Show service status and logs
         if: failure()
         run: |

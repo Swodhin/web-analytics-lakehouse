@@ -229,6 +229,8 @@ services:
         /entrypoint airflow version
         # Only one task at a time may write to the bronze table (guide section 7).
         airflow pools set bronze_writer 1 "One bronze load at a time, also during backfills"
+        # transform and maintenance both write to DuckLake, so they take turns.
+        airflow pools set lake_writer 1 "One writer to silver and gold at a time"
     environment:
       <<: *airflow-common-env
       _AIRFLOW_DB_MIGRATE: "true"

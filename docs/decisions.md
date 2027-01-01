@@ -341,3 +341,42 @@ each run. That takes seconds now. If a reloaded day has no orders at all,
 `fct_transactions` keeps that day's old rows, because dbt deletes only dates it
 has new rows for. The test `assert_gold_facts_match_silver` then fails, and
 `dbt build --select fct_transactions --full-refresh` fixes it.
+
+## ADR-012: Weekly maintenance keeps 7 days of versions and checks every row
+
+**Decision.** The `maintenance` DAG runs every Sunday. Bronze (Iceberg) and the
+lake (DuckLake: silver and gold) each go through three steps in
+`ingestion/maintenance.py`: merge small files, expire versions older than 7
+days, delete unused files older than 3 days. The guide asks for these three
+steps but gives no numbers; the numbers are a choice of this project.
+
+**Why.**
+- *7 days of versions.* Long enough to notice a bad load and read the table as it
+  was before. Bronze can be loaded again from BigQuery, and silver and gold can
+  be rebuilt from bronze, so older versions are not needed as a backup.
+- *3 days before a file is deleted.* A running job writes its files first and adds
+  them to the table last, so for a moment they look unused. Tasks are stopped
+  after 30 minutes, so 3 days is far more than any job needs.
+- *Every step compares all rows before and after.* A row count alone misses a
+  changed value, so a checksum of the content is compared too. A difference
+  fails the task, and the next step does not run.
+- *Own code for Iceberg.* DuckLake has a built-in function for each step.
+  PyIceberg 0.12 can only expire versions. Merging is an overwrite of one month
+  with its own rows. Unused files are found by comparing the files in storage
+  with every file the remaining versions use. If a file in use is not in the
+  storage list, nothing is deleted.
+- *One writer at a time.* The bronze tasks use the `bronze_writer` pool. The new
+  `lake_writer` pool makes the lake tasks and `transform` take turns.
+
+**Trade-offs.** DuckLake puts replaced files on a waiting list, so they are
+deleted by the next weekly run, not by the run that replaced them. Between two
+runs the lake therefore uses more space, not less. After a merge a bronze month is one
+file, so loading one of its days again rewrites the whole month. A load started
+by hand on the laptop does not use the Airflow pools; do not start one while
+`maintenance` runs.
+
+**Result (2027-01-01), first real run.** Six tasks in 75 seconds, all row checks
+passed. Current data files: bronze sessions 121 to 4, load audit 128 to 1, silver
+and gold 175 to 17. Expired versions: 83 in bronze, 102 in the lake, all from 21 to
+24 December. Deleted files: 167 in bronze, 15 in the lake. Sessions (275,941),
+transactions (3,889) and revenue ($539,908.50) are the same in gold and in `serving`.

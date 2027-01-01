@@ -31,7 +31,7 @@ from pathlib import Path
 
 import yaml
 
-from ingestion.settings import ROOT, load_env
+from ingestion.settings import ROOT, ducklake_postgres, lake_connection, load_env
 
 OSSIE_MODEL = ROOT / "semantic" / "ga_analytics.ossie.yaml"
 
@@ -59,36 +59,9 @@ def missing_columns(con, tables: dict[str, list[str]]) -> list[str]:
 
 
 def connect(env: dict[str, str]):
-    """In-memory DuckDB with the lake (read-only) and Postgres attached.
-
-    MINIO_HOST and POSTGRES_HOST default to the laptop. Inside Docker (Airflow)
-    they are the service names, minio and postgres.
-    """
-    import duckdb
-
-    con = duckdb.connect()
-    for ext in ("ducklake", "postgres", "httpfs"):
-        con.install_extension(ext)
-        con.load_extension(ext)
-    con.execute(
-        """
-        CREATE SECRET minio (TYPE s3, KEY_ID ?, SECRET ?, REGION 'us-east-1',
-                             ENDPOINT ?, URL_STYLE 'path', USE_SSL false)
-        """,
-        [
-            env["MINIO_ROOT_USER"],
-            env["MINIO_ROOT_PASSWORD"],
-            f"{env.get('MINIO_HOST', 'localhost')}:{env.get('MINIO_API_PORT', '9000')}",
-        ],
-    )
-    pg = (
-        f"dbname=ducklake host={env.get('POSTGRES_HOST', 'localhost')} "
-        f"port={env.get('POSTGRES_PORT', '5432')} "
-        f"user={env['DUCKLAKE_DB_USER']} password={env['DUCKLAKE_DB_PASSWORD']}"
-    )
-    bucket = env.get("S3_BUCKET_DUCKLAKE", "ducklake")
-    con.execute(f"ATTACH 'ducklake:postgres:{pg}' AS lake (DATA_PATH 's3://{bucket}/', READ_ONLY)")
-    con.execute(f"ATTACH '{pg}' AS pg (TYPE postgres)")
+    """In-memory DuckDB with the lake (read-only) and Postgres attached."""
+    con = lake_connection(env)
+    con.execute(f"ATTACH '{ducklake_postgres(env)}' AS pg (TYPE postgres)")
     return con
 
 
