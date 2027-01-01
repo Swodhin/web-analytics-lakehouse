@@ -374,3 +374,9 @@ runs the lake therefore uses more space, not less. After a merge a bronze month 
 file, so loading one of its days again rewrites the whole month. A load started
 by hand on the laptop does not use the Airflow pools; do not start one while
 `maintenance` runs.
+
+**Result (2027-01-01), first real run.** Six tasks in 75 seconds, all row checks
+passed. Current data files: bronze sessions 121 to 4, load audit 128 to 1, silver
+and gold 175 to 17. Expired versions: 83 in bronze, 102 in the lake, all from 21 to
+24 December. Deleted files: 167 in bronze, 15 in the lake. Sessions (275,941),
+transactions (3,889) and revenue ($539,908.50) are the same in gold and in `serving`.
